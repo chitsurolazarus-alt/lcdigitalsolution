@@ -1,0 +1,5 @@
+# Only the API entry points are reachable; helper files starting with "_" are blocked.
+Options -Indexes
+<FilesMatch "^_">
+  Require all denied
+</FilesMatch>

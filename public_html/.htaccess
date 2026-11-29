@@ -1,0 +1,63 @@
+# L.C Digital Solution — web server rules for the MAIN site only.
+# IMPORTANT: client (addon) websites live in sub-folders of public_html and inherit this file,
+# so every rule below is limited to the lcdigitalsolution.co.za host.
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+
+# Mark requests for the main site (used by the header rules below)
+RewriteCond %{HTTP_HOST} ^(www\.)?lcdigitalsolution\.co\.za$ [NC]
+RewriteRule ^ - [E=LCMAIN:1]
+
+# Always HTTPS (works directly and behind Cloudflare)
+RewriteCond %{HTTP_HOST} ^(www\.)?lcdigitalsolution\.co\.za$ [NC]
+RewriteCond %{HTTPS} off
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
+RewriteCond %{HTTP:CF-Visitor} !https
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteRule ^ https://www.lcdigitalsolution.co.za%{REQUEST_URI} [L,R=301]
+
+# Always www
+RewriteCond %{HTTP_HOST} ^lcdigitalsolution\.co\.za$ [NC]
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteRule ^ https://www.lcdigitalsolution.co.za%{REQUEST_URI} [L,R=301]
+
+# Hidden files, backups and logs are never served on the main site (Let's Encrypt checks still work)
+RewriteCond %{HTTP_HOST} ^(www\.)?lcdigitalsolution\.co\.za$ [NC]
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteRule (^|/)\.|\.(env|ini|log|sql|sh|bak|lock|md)$ - [F,L]
+
+# Pretty URLs on the main site: /dashboard -> dashboard.html (like the old Cloudflare Pages host)
+RewriteCond %{HTTP_HOST} ^(www\.)?lcdigitalsolution\.co\.za$ [NC]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{DOCUMENT_ROOT}/$1.html -f
+RewriteRule ^([A-Za-z0-9_-]+)/?$ $1.html [L,E=LCMAIN:1]
+
+# Friendly 404 page on the main site
+RewriteCond %{HTTP_HOST} ^(www\.)?lcdigitalsolution\.co\.za$ [NC]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_URI} !^/(api|uploads)/
+RewriteCond %{REQUEST_URI} !^/404\.html$
+RewriteRule ^ /404.html [L,E=LCMAIN:1]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000" env=LCMAIN
+  Header always set X-Content-Type-Options "nosniff" env=LCMAIN
+  Header always set X-Frame-Options "SAMEORIGIN" env=LCMAIN
+  Header always set Referrer-Policy "strict-origin-when-cross-origin" env=LCMAIN
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(self), usb=(), interest-cohort=()" env=LCMAIN
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self' https://wa.me https://api.whatsapp.com https://checkout.paystack.com; object-src 'none'" env=LCMAIN
+  Header always set Strict-Transport-Security "max-age=31536000" env=REDIRECT_LCMAIN
+  Header always set X-Content-Type-Options "nosniff" env=REDIRECT_LCMAIN
+  Header always set X-Frame-Options "SAMEORIGIN" env=REDIRECT_LCMAIN
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self' https://wa.me https://api.whatsapp.com https://checkout.paystack.com; object-src 'none'" env=REDIRECT_LCMAIN
+  # Admin and private-link pages are never cached or indexed (these file names only exist on the main site)
+  <FilesMatch "^(dashboard|login|contract-sign|invoice)\.html$">
+    Header set Cache-Control "no-store"
+    Header set X-Robots-Tag "noindex, nofollow"
+  </FilesMatch>
+</IfModule>

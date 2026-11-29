@@ -1,0 +1,16 @@
+# L.C Digital Solution WebCraft Studios — cPanel edition
+
+Website + admin dashboard for lcdigitalsolution.co.za, running on cPanel (PHP 8 + MariaDB). Replaces the old Supabase backend.
+
+- `public_html/` — the website (HTML/CSS/JS) and the PHP API in `public_html/api/`
+- `lc-app/` — private app code, copied to `~/lc-app` (outside the web root). Holds `config.php` (secrets, NOT in git), the database schema, the cron script and PHP libraries (PHPMailer, FPDF).
+
+## Deploy an update
+cPanel → **Git™ Version Control** → this repo → **Pull or Deploy** → *Update from Remote* → *Deploy HEAD Commit*.
+
+## Scheduled jobs (cPanel → Cron Jobs)
+- Daily 07:00: `/usr/local/bin/php /home/lcdigita/lc-app/cron.php daily` — emails due monthly invoices, Paystack retries, billing alerts
+- Mondays 06:00: `/usr/local/bin/php /home/lcdigita/lc-app/cron.php weekly` — site health checks, data retention
+
+## Secrets
+Only in `~/lc-app/config.php` (see `config.sample.php`): database, Paystack secret key, mailbox password, app secrets.

@@ -1,0 +1,10 @@
+# secrets & runtime data — never commit
+lc-app/config.php
+lc-app/cache/*
+!lc-app/cache/.htaccess
+lc-app/storage/private/*
+!lc-app/storage/private/.gitkeep
+public_html/uploads/*
+!public_html/uploads/.htaccess
+.DS_Store
+Thumbs.db

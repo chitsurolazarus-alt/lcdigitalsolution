@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your Invoice | L.C Digital Solution</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="assets/logo.png">
+<link rel="apple-touch-icon" href="assets/logo.png">
+<meta name="theme-color" content="#0066ff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="css/style.css">
+<script>(function(){try{var t=localStorage.getItem('lc-theme');if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}document.documentElement.setAttribute('data-theme',t)}catch(e){document.documentElement.setAttribute('data-theme','light')}})();</script>
+<style>
+  body{min-height:100vh}
+  .cs-header{display:flex;align-items:center;gap:10px;padding:18px 20px;border-bottom:1px solid var(--line)}
+  .cs-header img{height:30px;width:30px}
+  .cs-header span{font-family:var(--font-display);font-weight:700}
+  .cs-main{max-width:760px;margin:0 auto;padding:22px 18px 60px}
+  .cs-card{background:var(--bg-surface);border:1px solid var(--line);border-radius:var(--radius-md);padding:24px;margin-bottom:18px}
+  .inv-head{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start;margin-bottom:16px}
+  .inv-head h1{font-size:1.6rem}
+  .cs-parties{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+  .cs-parties>div{background:var(--bg-surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px;font-size:.88rem;line-height:1.5}
+  .cs-parties .lbl{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-lo);margin-bottom:4px}
+  .pay-row{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+  .pay-row span{color:var(--text-lo)}
+  .paid-stamp{border:3px solid #16a34a;color:#16a34a;border-radius:10px;padding:6px 18px;font-weight:800;letter-spacing:.15em;transform:rotate(-6deg);display:inline-block}
+  @media (max-width:560px){.cs-parties{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="cs-header"><img src="assets/logo.png" alt="L.C Digital Solution logo" width="30" height="30"><span>L.C Digital Solution</span></header>
+<main class="cs-main">
+  <div id="app"><div class="cs-card"><div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>Loading your invoice…</p></div></div></div>
+</main>
+<script src="js/supabase-client.js"></script>
+<script src="js/billing-common.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="js/pdf-share.js"></script>
+<script src="js/legacy-pdf.js"></script>
+<script src="js/invoice-public.js"></script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+# This folder must never be web-accessible (it lives outside public_html; this is a second lock).
+Require all denied

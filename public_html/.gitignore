@@ -1,0 +1,19 @@
+# Secrets / local env — NEVER commit
+.env
+.env.local
+*.local
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+
+# Build artifacts (none yet, but future-proof)
+dist/
+build/
+*.log
+
+# Dependencies / CLI state
+node_modules/
+node_modules.tar.gz
+supabase/.temp/

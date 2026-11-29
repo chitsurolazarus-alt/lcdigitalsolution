@@ -1,0 +1,14 @@
+---
+# cPanel → Git Version Control → "Deploy HEAD Commit" runs these steps.
+# Copies the website into public_html (other folders there, like your client sites, are left alone)
+# and the private app code into ~/lc-app (outside the web root). lc-app/config.php is never touched.
+deployment:
+  tasks:
+    - export HOMEDIR=/home/lcdigita
+    - /bin/mkdir -p $HOMEDIR/lc-app/cache $HOMEDIR/lc-app/storage/private $HOMEDIR/public_html/uploads
+    - /bin/chmod 700 $HOMEDIR/lc-app $HOMEDIR/lc-app/cache $HOMEDIR/lc-app/storage
+    - /bin/cp -R public_html/. $HOMEDIR/public_html/
+    - /bin/cp -R lc-app/lib lc-app/vendor $HOMEDIR/lc-app/
+    - /bin/cp lc-app/cron.php lc-app/schema.sql lc-app/config.sample.php lc-app/.htaccess $HOMEDIR/lc-app/
+    - /bin/cp lc-app/cache/.htaccess $HOMEDIR/lc-app/cache/.htaccess
+    - /bin/rm -f $HOMEDIR/lc-app/cache/schema.json

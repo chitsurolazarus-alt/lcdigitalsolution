@@ -1,0 +1,46 @@
+<?php
+// Replacement for the Supabase Edge Functions: POST /api/fn.php?name=<function>
+require __DIR__ . '/_boot.php';
+require_once APP_DIR . '/lib/data.php';
+require_once APP_DIR . '/lib/paystack.php';
+api(function () {
+  if ($_SERVER['REQUEST_METHOD'] !== 'POST') throw new ApiError('Method not allowed.', 405);
+  require_same_site();
+  $name = (string)($_GET['name'] ?? '');
+  $b = body_json();
+  if ($name === 'paystack-init') {
+    if (rate_limited('psinit:' . client_ip(), 20, 600)) throw new ApiError('Too many requests. Please wait a few minutes.', 429);
+    return fn_paystack_init($b);
+  }
+  $who = require_admin()['email'];
+  switch ($name) {
+    case 'paystack-plan': return fn_paystack_plan($b);
+    case 'paystack-subscription': return fn_paystack_subscription($b, $who);
+    case 'paystack-sync': return fn_paystack_sync($b, $who);
+    case 'paystack-retry': return fn_paystack_retry($b, $who);
+    case 'billing-alerts': require_once APP_DIR . '/lib/alerts.php'; return fn_billing_alerts($b, $who);
+    case 'site-scan': require_once APP_DIR . '/lib/scan.php'; return fn_site_scan($b, $who);
+    // ---- emailed invoices ----
+    case 'send-invoice':
+      require_once APP_DIR . '/lib/invoicing.php';
+      if (rate_limited('send-invoice', 60, 3600)) throw new ApiError('Too many emails in the last hour. Please wait a bit.', 429);
+      return send_invoice_email((string)($b['invoice_id'] ?? ''), $who, isset($b['to']) ? (string)$b['to'] : null);
+    case 'recurring-run':
+      require_once APP_DIR . '/lib/invoicing.php';
+      return run_recurring_invoices($who, ($b['dry'] ?? true) !== false, isset($b['id']) ? (string)$b['id'] : null);
+    case 'invoice-pdf':
+      require_once APP_DIR . '/lib/invoicing.php';
+      $r = q_one('SELECT * FROM invoices WHERE id = ?', [(string)($b['invoice_id'] ?? '')]);
+      if (!$r) throw new ApiError('Invoice not found.', 404);
+      return ['pdf_base64' => base64_encode(render_invoice_pdf(decode_row('invoices', $r), settings()))];
+    case 'email-status':
+      require_once APP_DIR . '/lib/mailer.php';
+      $last = q_one("SELECT * FROM cron_runs WHERE job = 'daily' ORDER BY started_at DESC LIMIT 1");
+      return ['email_configured' => mail_configured(), 'from' => cfg('mail_from'), 'last_cron' => $last ? ['at' => iso_from_db($last['started_at']), 'status' => $last['status'], 'message' => $last['message']] : null];
+    case 'email-test':
+      require_once APP_DIR . '/lib/mailer.php';
+      $r = send_mail((string)cfg('alert_email', cfg('mail_from')), 'Test email from your L.C website', '<p>Your website can send email from ' . h(cfg('mail_from')) . '. 🎉</p>', ['kind' => 'test']);
+      return $r;
+  }
+  throw new ApiError('Unknown function.', 404);
+});
