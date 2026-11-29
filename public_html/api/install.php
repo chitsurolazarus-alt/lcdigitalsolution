@@ -30,6 +30,15 @@ api(function () {
     return ['ok' => true, 'created' => true];
   }
 
+  if ($action === 'admin_hash') {
+    // carry an existing bcrypt password hash over from Supabase Auth, so the owner keeps the same password
+    $b = body_json(10000);
+    $email = strtolower(trim((string)($b['email'] ?? ''))); $hash = (string)($b['hash'] ?? '');
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || !preg_match('/^\$2[aby]\$\d\d\$[.\/A-Za-z0-9]{53}$/', $hash)) throw new ApiError('Bad email or hash.');
+    q('INSERT INTO admin_users (id, email, password_hash, created_at) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash)', [uuid4(), $email, $hash, now_db()]);
+    return ['ok' => true];
+  }
+
   if ($action === 'import') {
     $table = (string)($_GET['table'] ?? '');
     if (in_array($table, NEVER_EXPOSED, true)) throw new ApiError('Not allowed.', 403);
