@@ -94,6 +94,50 @@ api(function () {
     return ['ok' => true, 'files' => $done, 'urls_rewritten' => $changed];
   }
 
+  if ($action === 'pull') {
+    // Pull every table straight from the old Supabase project (temporary lc_export function, key-locked).
+    $SB = 'https://oovmxkjhvufiehgrkmrv.supabase.co/rest/v1/rpc/lc_export';
+    $ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9vdm14a2podnVmaWVoZ3JrbXJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU4MjM4MTgsImV4cCI6MjEwMTM5OTgxOH0.zn-dYrMIN5VyYlTRq0hf3icgfo3WAy0lJ9sIhDQiLXo'; // public anon key (it was in the old site's JavaScript)
+    $rpc = function (string $table, int $off, int $lim) use ($SB, $ANON, $tok) {
+      $ch = curl_init($SB);
+      curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_TIMEOUT => 90,
+        CURLOPT_HTTPHEADER => ['apikey: ' . $ANON, 'Authorization: Bearer ' . $ANON, 'Content-Type: application/json'],
+        CURLOPT_POSTFIELDS => json_encode(['p_token' => $tok, 'p_table' => $table, 'p_offset' => $off, 'p_limit' => $lim])]);
+      $raw = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
+      if ($code !== 200) throw new ApiError("Supabase $table: HTTP $code " . substr((string)$raw, 0, 200), 502);
+      return json_decode((string)$raw, true);
+    };
+    $only = $_GET['table'] ?? null;
+    $tables = $only ? [$only] : ['business_settings','doc_counters','clients','contract_templates','contracts','invoices','payments','paystack_events','paystack_plans','payment_retry_log','admin_audit','billing_alerts','portfolios','reviews','messages','graphic_design_services','design_quote_requests','sites','site_events','site_scans'];
+    $report = [];
+    foreach ($tables as $t) {
+      $cols = table_cols($t); $lim = $t === 'contracts' ? 3 : 200; $off = 0; $n = 0;
+      while (true) {
+        $rows = $rpc($t, $off, $lim);
+        if (!$rows) break;
+        db()->beginTransaction();
+        foreach ($rows as $r) {
+          $names = []; $vals = [];
+          foreach ($r as $k => $v) { if (!isset($cols[$k])) continue; $names[] = qi($k); $vals[] = encode_val($t, $k, $v); }
+          q('REPLACE INTO ' . qi($t) . ' (' . implode(',', $names) . ') VALUES (' . implode(',', array_fill(0, count($names), '?')) . ')', $vals);
+          $n++;
+        }
+        db()->commit();
+        if (count($rows) < $lim) break;
+        $off += $lim;
+      }
+      $report[$t] = $n;
+    }
+    if (!$only) {
+      $a = $rpc('__admin', 0, 1);
+      if (!empty($a['email']) && preg_match('/^\$2[aby]\$/', (string)$a['hash']))
+        q('INSERT INTO admin_users (id, email, password_hash, created_at) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash)', [uuid4(), strtolower($a['email']), $a['hash'], now_db()]);
+      $report['__admin'] = !empty($a['email']);
+      $report['__files'] = $rpc('__files', 0, 1);
+    }
+    return ['ok' => true, 'imported' => $report];
+  }
+
   if ($action === 'status') {
     $out = [];
     foreach (array_keys(schema_map(true)) as $t) $out[$t] = (int)q_val('SELECT COUNT(*) FROM ' . qi($t));
