@@ -1,0 +1,7 @@
+---
+# cPanel Git deploy: copies the DN Fleet website into its domain folder.
+deployment:
+  tasks:
+    - export DEST=/home/lcdigita/public_html/dnfleetrepairsandmaintenance.co.za
+    - /bin/mkdir -p $DEST
+    - /bin/cp -R index.html assets $DEST/

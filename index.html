@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DN Fleet Repairs &amp; Maintenance | Earthmoving, Truck &amp; Mining Machinery Repairs</title>
+<meta name="description" content="DN Fleet Repairs & Maintenance specialises in earthmoving machinery, trucks and mining machinery. Engine, transmission, diff, pneumatic, hydraulic and braking system rebuilds, heavy-duty truck gearboxes, field services and breakdowns.">
+<meta property="og:title" content="DN Fleet Repairs & Maintenance">
+<meta property="og:description" content="Rebuilds of engines, transmissions, diffs, hydraulics & brakes for earthmoving, mining machinery and heavy-duty trucks. Field services & breakdowns.">
+<meta property="og:image" content="assets/logo.png">
+<meta name="theme-color" content="#0b0b0b">
+<link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --y:#FFC21A; --y2:#FFD54A; --yd:#E0A400;
+  --bk:#0b0b0b; --bk2:#131313; --bk3:#1b1b1b; --ln:#2a2a2a;
+  --tx:#f3f3f3; --mut:#a7a7a7;
+  --r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bk);color:var(--tx);line-height:1.6;overflow-x:hidden}
+img,video{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+.wrap{width:min(1200px,92%);margin:auto}
+h1,h2,h3,.cond{font-family:"Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.5px;line-height:1.02}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--y);font-weight:700;font-size:.8rem;letter-spacing:3px;text-transform:uppercase}
+.eyebrow::before{content:"";width:34px;height:3px;background:var(--y);transform:skewX(-25deg)}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:15px 26px;font-weight:700;border-radius:8px;font-size:.95rem;transition:.25s;cursor:pointer;border:0}
+.btn-y{background:var(--y);color:#111}
+.btn-y:hover{background:var(--y2);transform:translateY(-2px);box-shadow:0 10px 30px rgba(255,194,26,.35)}
+.btn-o{border:2px solid rgba(255,255,255,.35);color:#fff}
+.btn-o:hover{border-color:var(--y);color:var(--y)}
+svg.i{width:20px;height:20px;flex:none}
+
+/* top bar */
+.topbar{background:var(--y);color:#111;font-size:.82rem;font-weight:600}
+.topbar .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;flex-wrap:wrap}
+.topbar a{display:inline-flex;align-items:center;gap:6px}
+.topbar .grp{display:flex;gap:20px;flex-wrap:wrap}
+.topbar svg{width:15px;height:15px}
+
+/* nav */
+nav{position:sticky;top:0;z-index:50;background:rgba(11,11,11,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--ln)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:78px}
+.brand img{height:62px;width:auto}
+.links{display:flex;gap:30px;align-items:center}
+.links a{font-weight:600;font-size:.92rem;color:#ddd;position:relative}
+.links a:not(.btn)::after{content:"";position:absolute;left:0;bottom:-6px;width:0;height:2px;background:var(--y);transition:.25s}
+.links a:not(.btn):hover::after{width:100%}
+.links .btn{padding:11px 18px}
+.burger{display:none;background:none;border:0;color:#fff;cursor:pointer}
+.burger svg{width:30px;height:30px}
+
+/* hero */
+.hero{position:relative;min-height:calc(100vh - 115px);display:flex;align-items:center;overflow:hidden;isolation:isolate}
+.hero-bg{position:absolute;inset:0;z-index:-2}
+.hero-bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.08);transition:opacity 1.6s ease,transform 7s ease}
+.hero-bg img.on{opacity:1;transform:scale(1)}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,rgba(11,11,11,.97) 0%,rgba(11,11,11,.85) 42%,rgba(11,11,11,.35) 100%),linear-gradient(0deg,var(--bk) 0%,transparent 30%)}
+.hero .wrap{display:grid;grid-template-columns:1.25fr .9fr;gap:50px;align-items:center;padding:70px 0 90px}
+.hero h1{font-size:clamp(2.8rem,6.6vw,5.6rem);font-weight:800;margin:18px 0 20px}
+.hero h1 em{color:var(--y);font-style:italic}
+.hero p.lead{font-size:1.12rem;color:#cfcfcf;max-width:580px;margin-bottom:32px}
+.hero .ctas{display:flex;gap:14px;flex-wrap:wrap}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:34px}
+.chip{border:1px solid var(--ln);background:rgba(255,255,255,.04);padding:8px 14px;border-radius:50px;font-size:.82rem;color:#ddd;display:flex;gap:8px;align-items:center}
+.chip b{color:var(--y)}
+.hero-card{background:rgba(19,19,19,.82);border:1px solid var(--ln);border-radius:20px;padding:14px;backdrop-filter:blur(8px);box-shadow:0 30px 80px rgba(0,0,0,.6);position:relative}
+.hero-card video{border-radius:12px;width:100%;aspect-ratio:9/13;object-fit:cover;background:#000}
+.hero-card .tag{position:absolute;top:28px;left:28px;background:var(--y);color:#111;font-weight:800;font-size:.75rem;padding:6px 12px;border-radius:6px;letter-spacing:1px;text-transform:uppercase;display:flex;align-items:center;gap:6px}
+.hero-card .tag i{width:8px;height:8px;border-radius:50%;background:#d90000;animation:p 1.2s infinite}
+@keyframes p{50%{opacity:.2}}
+.hero-card .cap{display:flex;justify-content:space-between;align-items:center;padding:14px 6px 4px;font-size:.88rem;color:var(--mut)}
+.hero-card .cap b{color:#fff}
+
+/* stripe */
+.stripe{background:var(--y);color:#111;overflow:hidden;white-space:nowrap;padding:16px 0;transform:skewY(-1.2deg);margin-top:-20px;position:relative;z-index:3}
+.stripe .track{display:inline-flex;gap:46px;animation:mq 38s linear infinite;font-family:"Barlow Condensed";font-weight:800;font-size:1.5rem;text-transform:uppercase}
+.stripe span{display:inline-flex;align-items:center;gap:46px}
+.stripe span::after{content:"⚙";font-size:1.2rem}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+section{padding:110px 0}
+.head{max-width:720px;margin-bottom:56px}
+.head h2{font-size:clamp(2.3rem,4.6vw,3.6rem);font-weight:800;margin:14px 0}
+.head h2 span{color:var(--y)}
+.head p{color:var(--mut);font-size:1.05rem}
+.center{text-align:center;margin-inline:auto}
+.center .eyebrow::after{content:"";width:34px;height:3px;background:var(--y);transform:skewX(-25deg)}
+
+/* about */
+.about .wrap{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
+.collage{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:220px 220px;gap:14px;position:relative}
+.collage img{width:100%;height:100%;object-fit:cover;border-radius:var(--r)}
+.collage img:first-child{grid-row:span 2}
+.badge{position:absolute;left:-22px;bottom:-26px;background:var(--y);color:#111;padding:20px 24px;border-radius:var(--r);box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.badge b{font-family:"Barlow Condensed";font-size:2.6rem;line-height:1;display:block}
+.badge small{font-weight:700;font-size:.8rem;text-transform:uppercase;letter-spacing:1px}
+.ticks{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:28px 0 34px}
+.ticks li{display:flex;gap:10px;align-items:flex-start;font-weight:500}
+.ticks li::before{content:"";flex:none;width:22px;height:22px;border-radius:6px;background:var(--y) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='3.5'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/14px no-repeat;margin-top:2px}
+
+/* services */
+.services{background:var(--bk2);position:relative}
+.services::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 85% 10%,rgba(255,194,26,.09),transparent 40%);pointer-events:none}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.svc{background:var(--bk3);border:1px solid var(--ln);border-radius:var(--r);overflow:hidden;transition:.3s;display:flex;flex-direction:column}
+.svc:hover{transform:translateY(-8px);border-color:var(--y);box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.svc .ph{height:170px;overflow:hidden;position:relative}
+.svc .ph img{width:100%;height:100%;object-fit:cover;transition:.6s}
+.svc:hover .ph img{transform:scale(1.08)}
+.svc .ic{position:absolute;bottom:-22px;right:18px;width:50px;height:50px;border-radius:12px;background:var(--y);display:grid;place-items:center;color:#111;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.svc .ic svg{width:26px;height:26px}
+.svc .bd{padding:28px 22px 24px}
+.svc h3{font-size:1.45rem;margin-bottom:8px}
+.svc p{color:var(--mut);font-size:.92rem}
+
+/* industries */
+.inds{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.ind{position:relative;height:440px;border-radius:18px;overflow:hidden;isolation:isolate;display:flex;align-items:flex-end;padding:30px}
+.ind img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:.8s}
+.ind:hover img{transform:scale(1.07)}
+.ind::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,rgba(0,0,0,.95) 10%,rgba(0,0,0,.15) 70%)}
+.ind .n{font-family:"Barlow Condensed";font-weight:800;color:var(--y);font-size:1rem;letter-spacing:2px}
+.ind h3{font-size:2.1rem;margin:4px 0 10px}
+.ind p{color:#cfcfcf;font-size:.93rem}
+.ind ul{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.ind li{font-size:.75rem;border:1px solid rgba(255,255,255,.25);padding:4px 10px;border-radius:30px}
+
+/* breakdown cta */
+.cta{position:relative;overflow:hidden;isolation:isolate;padding:90px 0}
+.cta img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.cta::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(255,194,26,.96) 0%,rgba(255,194,26,.9) 55%,rgba(255,194,26,.55) 100%)}
+.cta .wrap{display:flex;justify-content:space-between;align-items:center;gap:30px;flex-wrap:wrap;color:#111}
+.cta h2{font-size:clamp(2.2rem,4.5vw,3.6rem);font-weight:800;max-width:640px}
+.cta p{font-weight:500;max-width:560px;margin-top:10px}
+.cta .btn-d{background:#111;color:var(--y)}
+.cta .btn-d:hover{background:#000;transform:translateY(-2px)}
+.cta .btn-l{border:2px solid #111;color:#111}
+.cta .btn-l:hover{background:#111;color:var(--y)}
+
+/* videos */
+.vids{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:24px;align-items:center}
+.vbox{background:var(--bk3);border:1px solid var(--ln);border-radius:18px;padding:12px;position:relative}
+.vbox video{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:12px;background:#000}
+.vbox .lbl{position:absolute;top:24px;left:24px;background:rgba(0,0,0,.7);padding:5px 12px;border-radius:6px;font-size:.78rem;font-weight:600;border-left:3px solid var(--y)}
+.vtext h3{font-size:2.2rem;margin:12px 0}
+.vtext p{color:var(--mut);margin-bottom:22px}
+.steps{list-style:none;counter-reset:s;display:grid;gap:14px;margin-bottom:28px}
+.steps li{counter-increment:s;display:flex;gap:14px;align-items:flex-start}
+.steps li::before{content:counter(s,decimal-leading-zero);font-family:"Barlow Condensed";font-weight:800;color:#111;background:var(--y);min-width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-size:1.15rem}
+.steps b{display:block}
+.steps span{color:var(--mut);font-size:.9rem}
+
+/* gallery */
+.gallery{background:var(--bk2)}
+.filters{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:34px}
+.filters button{background:transparent;border:1px solid var(--ln);color:#ddd;padding:9px 18px;border-radius:50px;font-weight:600;cursor:pointer;font-family:inherit;transition:.2s}
+.filters button.on,.filters button:hover{background:var(--y);color:#111;border-color:var(--y)}
+.masonry{columns:4 240px;column-gap:16px}
+.masonry figure{break-inside:avoid;margin-bottom:16px;border-radius:12px;overflow:hidden;position:relative;cursor:zoom-in;transition:opacity .3s}
+.masonry figure.hide{display:none}
+.masonry img{width:100%;transition:.5s}
+.masonry figure:hover img{transform:scale(1.05)}
+.masonry figcaption{position:absolute;left:0;right:0;bottom:0;padding:30px 14px 12px;background:linear-gradient(0deg,rgba(0,0,0,.9),transparent);font-size:.85rem;font-weight:600;opacity:0;transform:translateY(10px);transition:.3s}
+.masonry figure:hover figcaption{opacity:1;transform:none}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:200;display:none;align-items:center;justify-content:center;padding:30px}
+.lb.on{display:flex}
+.lb img{max-height:86vh;max-width:92vw;border-radius:10px}
+.lb button{position:absolute;background:var(--y);color:#111;border:0;width:48px;height:48px;border-radius:50%;font-size:1.5rem;cursor:pointer;font-weight:800}
+.lb .x{top:20px;right:20px}.lb .pv{left:20px;top:50%}.lb .nx{right:20px;top:50%}
+.lb p{position:absolute;bottom:20px;left:0;right:0;text-align:center;color:#ccc}
+
+/* why */
+.why{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.wcard{border:1px solid var(--ln);border-radius:var(--r);padding:30px 24px;background:linear-gradient(160deg,var(--bk3),var(--bk));transition:.3s}
+.wcard:hover{border-color:var(--y)}
+.wcard .ic{width:56px;height:56px;border-radius:14px;border:2px solid var(--y);display:grid;place-items:center;color:var(--y);margin-bottom:18px}
+.wcard .ic svg{width:28px;height:28px}
+.wcard h3{font-size:1.4rem;margin-bottom:8px}
+.wcard p{color:var(--mut);font-size:.92rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:60px;border-top:1px solid var(--ln);padding-top:50px}
+.stat b{font-family:"Barlow Condensed";font-size:3.4rem;color:var(--y);line-height:1;display:block}
+.stat span{color:var(--mut);font-weight:500}
+
+/* contact */
+.contact{background:var(--bk2)}
+.contact .wrap{display:grid;grid-template-columns:.9fr 1.1fr;gap:50px}
+.cinfo{display:grid;gap:14px;margin:30px 0}
+.citem{display:flex;gap:16px;align-items:center;background:var(--bk3);border:1px solid var(--ln);border-radius:var(--r);padding:18px;transition:.25s}
+.citem:hover{border-color:var(--y);transform:translateX(4px)}
+.citem .ic{width:50px;height:50px;border-radius:12px;background:var(--y);color:#111;display:grid;place-items:center;flex:none}
+.citem small{color:var(--mut);display:block;font-size:.78rem;text-transform:uppercase;letter-spacing:1px}
+.citem b{font-size:1.05rem;word-break:break-all}
+form{background:var(--bk3);border:1px solid var(--ln);border-radius:18px;padding:36px}
+form h3{font-size:2rem;margin-bottom:6px}
+form>p{color:var(--mut);margin-bottom:24px;font-size:.93rem}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.f{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.f label{font-size:.8rem;font-weight:600;color:#ccc;text-transform:uppercase;letter-spacing:.8px}
+.f input,.f select,.f textarea{background:var(--bk);border:1px solid var(--ln);color:#fff;padding:14px;border-radius:10px;font-family:inherit;font-size:.95rem;transition:.2s}
+.f input:focus,.f select:focus,.f textarea:focus{outline:none;border-color:var(--y);box-shadow:0 0 0 3px rgba(255,194,26,.15)}
+.f textarea{min-height:120px;resize:vertical}
+.sendrow{display:flex;gap:12px;flex-wrap:wrap}
+.sendrow .btn{flex:1;justify-content:center}
+.btn-wa{background:#25D366;color:#fff}
+.btn-wa:hover{background:#1ebe5a;transform:translateY(-2px)}
+
+footer{background:#050505;border-top:3px solid var(--y);padding:60px 0 24px}
+.fgrid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:40px}
+footer img{height:90px;width:auto;margin-bottom:14px}
+footer h4{font-family:"Barlow Condensed";text-transform:uppercase;font-size:1.25rem;color:var(--y);margin-bottom:14px}
+footer ul{list-style:none;display:grid;gap:8px}
+footer li,footer p{color:var(--mut);font-size:.92rem}
+footer li a:hover{color:var(--y)}
+.copy{border-top:1px solid var(--ln);margin-top:44px;padding-top:22px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;color:#777;font-size:.84rem}
+.copy a{color:var(--y)}
+
+.fab{position:fixed;right:20px;bottom:20px;z-index:90;display:flex;flex-direction:column;gap:12px}
+.fab a{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.5);transition:.25s}
+.fab a:hover{transform:scale(1.1)}
+.fab .wa{background:#25D366;color:#fff}
+.fab .cl{background:var(--y);color:#111}
+.fab svg{width:28px;height:28px}
+
+.rv{opacity:0;transform:translateY(40px);transition:opacity .8s ease,transform .8s ease}
+.rv.in{opacity:1;transform:none}
+
+@media(max-width:1050px){
+  .grid{grid-template-columns:repeat(2,1fr)}
+  .why{grid-template-columns:repeat(2,1fr)}
+  .vids{grid-template-columns:1fr 1fr}
+  .vtext{grid-column:span 2;order:-1}
+  .fgrid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:900px){
+  .links{position:fixed;top:78px;left:0;right:0;background:#0b0b0b;flex-direction:column;padding:26px;gap:20px;border-bottom:2px solid var(--y);transform:translateY(-130%);transition:.35s;z-index:-1}
+  .links.open{transform:none}
+  .burger{display:block}
+  .hero .wrap,.about .wrap,.contact .wrap{grid-template-columns:1fr}
+  .hero-card{max-width:380px}
+  .inds{grid-template-columns:1fr}
+  .ind{height:360px}
+  .stats{grid-template-columns:1fr 1fr}
+  section{padding:80px 0}
+  .badge{left:10px}
+}
+@media(max-width:560px){
+  .grid,.why,.ticks,.row,.fgrid{grid-template-columns:1fr}
+  .vids{grid-template-columns:1fr}
+  .vtext{grid-column:auto}
+  .topbar .hide-s{display:none}
+  .brand img{height:52px}
+  .collage{grid-template-rows:170px 170px}
+  form{padding:24px}
+  .stripe .track{font-size:1.2rem}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <div class="grp">
+      <a href="tel:+27835485485"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>083 548 5485</a>
+      <a href="tel:+27615844591"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>061 584 4591</a>
+      <a class="hide-s" href="mailto:ndhleladumisani408@gmail.com"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg>ndhleladumisani408@gmail.com</a>
+    </div>
+    <div class="hide-s">Field services &amp; breakdowns available</div>
+  </div>
+</div>
+
+<nav>
+  <div class="wrap">
+    <a href="#home" class="brand"><img src="assets/logo.png" alt="DN Fleet Repairs & Maintenance logo"></a>
+    <div class="links" id="links">
+      <a href="#about">About</a>
+      <a href="#services">Services</a>
+      <a href="#industries">Industries</a>
+      <a href="#workshop">Workshop</a>
+      <a href="#gallery">Gallery</a>
+      <a href="#contact" class="btn btn-y">Get a Quote</a>
+    </div>
+    <button class="burger" id="burger" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  </div>
+</nav>
+
+<header class="hero" id="home">
+  <div class="hero-bg" id="heroBg">
+    <img class="on" src="https://images.unsplash.com/photo-1622645636770-11fbf0611463?auto=format&fit=crop&w=1920&q=75" data-fb="assets/kobelco-excavator.jpg" alt="">
+    <img src="assets/grader-field.jpg" alt="">
+    <img src="https://images.unsplash.com/photo-1523848309072-c199db53f137?auto=format&fit=crop&w=1920&q=75" data-fb="assets/ud-truck.jpg" alt="">
+    <img src="assets/kobelco-excavator.jpg" alt="">
+  </div>
+  <div class="wrap">
+    <div class="rv">
+      <span class="eyebrow">Fleet Repairs &amp; Maintenance</span>
+      <h1>We keep your <em>heavy machinery</em> working.</h1>
+      <p class="lead">Specialists in earthmoving machinery, heavy-duty trucks and mining machinery. From complete engine and transmission rebuilds to on-site breakdown repairs, DN gets your fleet back to work.</p>
+      <div class="ctas">
+        <a href="#contact" class="btn btn-y">Request a Quote <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 5l7 7-7 7"/></svg></a>
+        <a href="tel:+27835485485" class="btn btn-o"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>Breakdown? Call Now</a>
+      </div>
+      <div class="chips">
+        <div class="chip"><b>⚙</b> Engines</div>
+        <div class="chip"><b>⚙</b> Transmissions</div>
+        <div class="chip"><b>⚙</b> Diffs</div>
+        <div class="chip"><b>⚙</b> Hydraulics</div>
+        <div class="chip"><b>⚙</b> Pneumatics</div>
+        <div class="chip"><b>⚙</b> Brakes</div>
+      </div>
+    </div>
+    <div class="hero-card rv">
+      <span class="tag"><i></i> In the workshop</span>
+      <video src="assets/workshop-2.mp4" poster="assets/workshop-2.jpg" autoplay muted loop playsinline preload="metadata"></video>
+      <div class="cap"><span><b>Real jobs.</b> Real results.</span><span>DN Fleet</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="stripe"><div class="track" id="track">
+  <span>Engine Rebuilds</span><span>Transmission Rebuilds</span><span>Differentials</span><span>Hydraulic Systems</span><span>Pneumatic Systems</span><span>Braking Systems</span><span>Heavy-Duty Truck Gearboxes</span><span>Field Services</span><span>Breakdowns</span>
+</div></div>
+
+<section class="about" id="about">
+  <div class="wrap">
+    <div class="collage rv">
+      <img src="assets/engine-painted.jpg" alt="Freshly rebuilt and painted diesel engine">
+      <img src="assets/diff-rebuild.jpg" alt="Technician rebuilding a differential">
+      <img src="assets/gearbox-top2.jpg" alt="Open heavy-duty gearbox during rebuild">
+      <div class="badge"><b>100%</b><small>Hands-on workmanship</small></div>
+    </div>
+    <div class="rv">
+      <span class="eyebrow">Who we are</span>
+      <div class="head" style="margin-bottom:0">
+        <h2>Built for the <span>toughest</span> machines</h2>
+        <p>DN Fleet Repairs &amp; Maintenance is a specialist workshop and mobile service team for earthmoving machinery, trucks and mining machinery. We strip, inspect, rebuild and test the major components that keep your fleet moving, and when a machine goes down on site, we come to you.</p>
+      </div>
+      <ul class="ticks">
+        <li>Earthmoving machinery</li>
+        <li>Heavy-duty trucks</li>
+        <li>Mining machinery</li>
+        <li>Full component rebuilds</li>
+        <li>On-site field services</li>
+        <li>Breakdown call-outs</li>
+      </ul>
+      <a href="#services" class="btn btn-y">Explore Our Services</a>
+    </div>
+  </div>
+</section>
+
+<section class="services" id="services">
+  <div class="wrap">
+    <div class="head center rv">
+      <span class="eyebrow">What we do</span>
+      <h2>Rebuilds, repairs &amp; <span>field service</span></h2>
+      <p>Specialised work on the systems that matter most on heavy equipment and heavy-duty trucks.</p>
+    </div>
+    <div class="grid">
+      <div class="svc rv"><div class="ph"><img src="assets/engine-hoist.jpg" alt="Engine rebuild" loading="lazy"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h2V7h4V5h4v2h3l2 2h1v6h-1l-2 2H8l-2-2H4z"/><path d="M2 11v4"/></svg></div></div><div class="bd"><h3>Engine Rebuilds</h3><p>Complete strip-down, inspection, machining coordination and rebuild of diesel engines for machines and trucks.</p></div></div>
+      <div class="svc rv"><div class="ph"><img src="assets/transmission-parts.jpg" alt="Transmission rebuild" loading="lazy"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.9 2.9M16.9 16.9l2.9 2.9M1 12h4M19 12h4M4.2 19.8l2.9-2.9M16.9 7.1l2.9-2.9"/></svg></div></div><div class="bd"><h3>Transmissions</h3><p>Transmission rebuilds for earthmoving and mining machinery: clutch packs, gears, shafts, bearings and seals.</p></div></div>
+      <div class="svc rv"><div class="ph"><img src="assets/gearbox-open.jpg" alt="Heavy-duty truck gearbox" loading="lazy"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><path d="M6 8v8M12 8v8M18 8v4H6"/></svg></div></div><div class="bd"><h3>Truck Gearboxes</h3><p>Gearbox repairs and rebuilds for heavy-duty trucks, back to smooth, reliable shifting.</p></div></div>
+      <div class="svc rv"><div class="ph"><img src="assets/diff-rebuild.jpg" alt="Differential rebuild" loading="lazy"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M2 12h5M17 12h5M12 2v5"/></svg></div></div><div class="bd"><h3>Differentials</h3><p>Diff rebuilds: crown wheel &amp; pinion, bearings, setup and correct backlash for long service life.</p></div></div>
+      <div class="svc rv"><div class="ph"><img src="https://images.unsplash.com/photo-1523848309072-c199db53f137?auto=format&fit=crop&w=800&q=70" data-fb="assets/kobelco-excavator.jpg" alt="Hydraulic excavators" loading="lazy"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.7S6 9 6 14a6 6 0 0 0 12 0c0-5-6-11.3-6-11.3z"/></svg></div></div><div class="bd"><h3>Hydraulic Systems</h3><p>Hydraulic fault-finding, pump, cylinder and valve repairs to restore full power and control.</p></div></div>
+      <div class="svc rv"><div class="ph"><img src="assets/ud-truck.jpg" alt="Truck pneumatic systems" loading="lazy"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.6 4.6A2 2 0 1 1 11 8H2M12.6 19.4A2 2 0 1 0 14 16H2M17.5 8a2.5 2.5 0 1 1 2 4H2"/></svg></div></div><div class="bd"><h3>Pneumatic Systems</h3><p>Air system repairs: compressors, valves, lines and air-operated components on trucks and machines.</p></div></div>
+      <div class="svc rv"><div class="ph"><img src="assets/transmission-yellow.jpg" alt="Braking systems" loading="lazy"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v2M21 12h-2"/></svg></div></div><div class="bd"><h3>Braking Systems</h3><p>Brake system inspection, repair and overhaul so your operators and loads stay safe.</p></div></div>
+      <div class="svc rv"><div class="ph"><img src="assets/grader-flywheel.jpg" alt="Field service on a grader" loading="lazy"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/></svg></div></div><div class="bd"><h3>Field Services &amp; Breakdowns</h3><p>Our mobile team comes to your site for repairs and breakdowns, keeping costly downtime to a minimum.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="industries">
+  <div class="wrap">
+    <div class="head rv">
+      <span class="eyebrow">Who we serve</span>
+      <h2>Machines we <span>specialise</span> in</h2>
+      <p>Whether it's an excavator in the yard, a truck on the road or a machine at the mine, we have the know-how to fix it.</p>
+    </div>
+    <div class="inds">
+      <div class="ind rv"><img src="assets/kobelco-excavator.jpg" alt="Excavator" loading="lazy"><div><div class="n">01</div><h3>Earthmoving Machinery</h3><p>Excavators, graders, loaders, dozers and TLBs, from component rebuilds to complete overhauls.</p><ul><li>Excavators</li><li>Graders</li><li>Loaders</li><li>Dozers</li></ul></div></div>
+      <div class="ind rv"><img src="https://images.unsplash.com/photo-1586191552066-d52dd1e3af86?auto=format&fit=crop&w=1000&q=70" data-fb="assets/ud-truck.jpg" alt="Heavy-duty truck" loading="lazy"><div><div class="n">02</div><h3>Heavy-Duty Trucks</h3><p>Tippers, trucks, horses and municipal vehicles: engines, gearboxes, diffs, air and brakes.</p><ul><li>Gearboxes</li><li>Engines</li><li>Air &amp; brakes</li></ul></div></div>
+      <div class="ind rv"><img src="https://images.unsplash.com/photo-1517089152318-42ec560349c0?auto=format&fit=crop&w=1000&q=70" data-fb="assets/grader-field.jpg" alt="Mining haul trucks" loading="lazy"><div><div class="n">03</div><h3>Mining Machinery</h3><p>Rugged repairs for machines that work around the clock in harsh mining conditions.</p><ul><li>Haul trucks</li><li>Drivetrains</li><li>Hydraulics</li></ul></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="cta">
+  <img class="bg" src="assets/grader-strip.jpg" alt="">
+  <div class="wrap rv">
+    <div>
+      <h2>Machine broken down on site?</h2>
+      <p>Call DN Fleet Repairs &amp; Maintenance. Our field service team comes to you to diagnose and repair, so your project keeps moving.</p>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <a href="tel:+27835485485" class="btn btn-d">Call 083 548 5485</a>
+      <a href="https://wa.me/27835485485?text=Hi%20DN%20Fleet%2C%20I%20have%20a%20breakdown%20and%20need%20assistance." target="_blank" rel="noopener" class="btn btn-l">WhatsApp Us</a>
+    </div>
+  </div>
+</section>
+
+<section id="workshop">
+  <div class="wrap">
+    <div class="vids">
+      <div class="vbox rv"><span class="lbl">Workshop footage</span><video src="assets/workshop-1.mp4" poster="assets/workshop-1.jpg" controls muted playsinline preload="metadata"></video></div>
+      <div class="vbox rv"><span class="lbl">On the job</span><video src="assets/workshop-2.mp4" poster="assets/workshop-2.jpg" controls muted playsinline preload="metadata"></video></div>
+      <div class="vtext rv">
+        <span class="eyebrow">Inside our workshop</span>
+        <h3>See the work for yourself</h3>
+        <p>No stock-photo promises. These are our own technicians, rebuilding real components for real clients.</p>
+        <ol class="steps">
+          <li><div><b>Assess &amp; diagnose</b><span>We find the real cause of the failure, not just the symptom.</span></div></li>
+          <li><div><b>Strip &amp; inspect</b><span>Every part is cleaned, measured and checked.</span></div></li>
+          <li><div><b>Rebuild</b><span>Worn parts are replaced and the unit is carefully reassembled.</span></div></li>
+          <li><div><b>Test &amp; return</b><span>Tested, fitted and handed back ready to work.</span></div></li>
+        </ol>
+        <a href="#contact" class="btn btn-y">Book Your Machine In</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="gallery" id="gallery">
+  <div class="wrap">
+    <div class="head center rv">
+      <span class="eyebrow">Our work</span>
+      <h2>Project <span>gallery</span></h2>
+      <p>A look at recent jobs from our workshop and in the field.</p>
+    </div>
+    <div class="filters" id="filters">
+      <button class="on" data-f="all">All</button>
+      <button data-f="engines">Engines</button>
+      <button data-f="trans">Transmissions &amp; Diffs</button>
+      <button data-f="machines">Machines &amp; Trucks</button>
+    </div>
+    <div class="masonry" id="masonry">
+      <figure data-c="engines"><img src="assets/engine-painted.jpg" alt="Rebuilt engine, freshly painted" loading="lazy"><figcaption>Rebuilt engine, freshly painted</figcaption></figure>
+      <figure data-c="trans"><img src="assets/gearbox-top.jpg" alt="Gearbox internals during rebuild" loading="lazy"><figcaption>Gearbox internals during rebuild</figcaption></figure>
+      <figure data-c="machines"><img src="assets/kobelco-excavator.jpg" alt="Kobelco SK850 excavator" loading="lazy"><figcaption>Kobelco SK850 excavator</figcaption></figure>
+      <figure data-c="trans"><img src="assets/transmission-parts.jpg" alt="Transmission clutch packs and gears" loading="lazy"><figcaption>Transmission clutch packs &amp; gears</figcaption></figure>
+      <figure data-c="engines"><img src="assets/engines-yard.jpg" alt="Diesel engines ready for work" loading="lazy"><figcaption>Diesel engines in the yard</figcaption></figure>
+      <figure data-c="machines"><img src="assets/grader-field.jpg" alt="Grader stripped for repairs" loading="lazy"><figcaption>Grader stripped for drivetrain work</figcaption></figure>
+      <figure data-c="trans"><img src="assets/diff-rebuild.jpg" alt="Differential rebuild" loading="lazy"><figcaption>Differential rebuild</figcaption></figure>
+      <figure data-c="machines"><img src="assets/ud-truck.jpg" alt="UD Quester truck in for repairs" loading="lazy"><figcaption>UD Quester truck in for repairs</figcaption></figure>
+      <figure data-c="trans"><img src="assets/gearbox-open.jpg" alt="Open gearbox with selector forks" loading="lazy"><figcaption>Gearbox with selector forks</figcaption></figure>
+      <figure data-c="engines"><img src="assets/engine-hoist.jpg" alt="Engine on the hoist" loading="lazy"><figcaption>Engine on the hoist</figcaption></figure>
+      <figure data-c="machines"><img src="assets/grader-flywheel.jpg" alt="Field service on a grader" loading="lazy"><figcaption>Field service on a grader</figcaption></figure>
+      <figure data-c="trans"><img src="assets/transmission-yellow.jpg" alt="Rebuilt machine transmission" loading="lazy"><figcaption>Rebuilt machine transmission</figcaption></figure>
+      <figure data-c="machines"><img src="assets/grader-strip.jpg" alt="Grader drivetrain removal" loading="lazy"><figcaption>Grader drivetrain removal</figcaption></figure>
+      <figure data-c="trans"><img src="assets/gearbox-top2.jpg" alt="Gearbox gear train" loading="lazy"><figcaption>Gearbox gear train</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<div class="lb" id="lb"><button class="x" aria-label="Close">×</button><button class="pv" aria-label="Previous">‹</button><img id="lbImg" alt=""><button class="nx" aria-label="Next">›</button><p id="lbCap"></p></div>
+
+<section id="why">
+  <div class="wrap">
+    <div class="head center rv">
+      <span class="eyebrow">Why DN Fleet</span>
+      <h2>Less downtime. <span>More work done.</span></h2>
+    </div>
+    <div class="why">
+      <div class="wcard rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><h3>Specialists</h3><p>We focus on heavy machinery and trucks: engines, drivetrains, hydraulics, air and brakes.</p></div>
+      <div class="wcard rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div><h3>We Come to You</h3><p>Field services and breakdown call-outs, so you don't have to move a broken machine.</p></div>
+      <div class="wcard rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div><h3>Fast Turnaround</h3><p>We understand every hour of downtime costs you money and plan our work around that.</p></div>
+      <div class="wcard rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg></div><h3>Quality Rebuilds</h3><p>Careful stripping, inspection and reassembly, done right the first time.</p></div>
+    </div>
+    <div class="stats rv">
+      <div class="stat"><b>3</b><span>Machine sectors served</span></div>
+      <div class="stat"><b>8+</b><span>Specialist services</span></div>
+      <div class="stat"><b>On-site</b><span>Field &amp; breakdown service</span></div>
+      <div class="stat"><b>1</b><span>Call to get you moving</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="contact" id="contact">
+  <div class="wrap">
+    <div class="rv">
+      <span class="eyebrow">Contact us</span>
+      <div class="head" style="margin-bottom:0">
+        <h2>Let's get your <span>fleet</span> moving</h2>
+        <p>Tell us about your machine or truck and the problem you're having. We'll get back to you with the next steps and a quote.</p>
+      </div>
+      <div class="cinfo">
+        <a class="citem" href="tel:+27835485485"><div class="ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></div><div><small>Call / WhatsApp</small><b>083 548 5485</b></div></a>
+        <a class="citem" href="tel:+27615844591"><div class="ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></div><div><small>Alternative number</small><b>061 584 4591</b></div></a>
+        <a class="citem" href="mailto:ndhleladumisani408@gmail.com"><div class="ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg></div><div><small>Email</small><b>ndhleladumisani408@gmail.com</b></div></a>
+      </div>
+    </div>
+    <form id="qform" class="rv">
+      <h3>Request a Quote</h3>
+      <p>Fill this in and send it straight to us via WhatsApp or email.</p>
+      <div class="row">
+        <div class="f"><label for="n">Your name</label><input id="n" required placeholder="Full name"></div>
+        <div class="f"><label for="p">Phone</label><input id="p" type="tel" required placeholder="e.g. 082 000 0000"></div>
+      </div>
+      <div class="row">
+        <div class="f"><label for="co">Company</label><input id="co" placeholder="Company name (optional)"></div>
+        <div class="f"><label for="loc">Machine location</label><input id="loc" placeholder="Town / site"></div>
+      </div>
+      <div class="row">
+        <div class="f"><label for="eq">Equipment type</label><select id="eq"><option>Earthmoving machinery</option><option>Heavy-duty truck</option><option>Mining machinery</option><option>Other</option></select></div>
+        <div class="f"><label for="sv">Service needed</label><select id="sv"><option>Engine rebuild</option><option>Transmission rebuild</option><option>Truck gearbox</option><option>Differential</option><option>Hydraulics</option><option>Pneumatics</option><option>Braking system</option><option>Breakdown / field service</option><option>Not sure, need a diagnosis</option></select></div>
+      </div>
+      <div class="f"><label for="m">Describe the problem</label><textarea id="m" placeholder="Make, model and what's going wrong..."></textarea></div>
+      <div class="sendrow">
+        <button type="submit" class="btn btn-wa" data-via="wa"><svg class="i" viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.3-.6-.4zM12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4C2.7 15.6 2.2 13.8 2.2 12 2.2 6.6 6.6 2.2 12 2.2S21.8 6.6 21.8 12 17.4 21.8 12 21.8zM12 0C5.4 0 0 5.4 0 12c0 2.1.6 4.2 1.6 6L0 24l6.2-1.6c1.8 1 3.8 1.5 5.8 1.5 6.6 0 12-5.4 12-12S18.6 0 12 0z"/></svg>Send via WhatsApp</button>
+        <button type="submit" class="btn btn-y" data-via="mail">Send via Email</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="fgrid">
+      <div><img src="assets/logo.png" alt="DN Fleet Repairs & Maintenance"><p>Specialists in earthmoving machinery, heavy-duty trucks and mining machinery. Rebuilds, repairs, field services and breakdowns.</p></div>
+      <div><h4>Services</h4><ul><li><a href="#services">Engine Rebuilds</a></li><li><a href="#services">Transmissions</a></li><li><a href="#services">Truck Gearboxes</a></li><li><a href="#services">Differentials</a></li><li><a href="#services">Hydraulics &amp; Pneumatics</a></li><li><a href="#services">Braking Systems</a></li></ul></div>
+      <div><h4>Quick Links</h4><ul><li><a href="#about">About Us</a></li><li><a href="#industries">Industries</a></li><li><a href="#workshop">Workshop</a></li><li><a href="#gallery">Gallery</a></li><li><a href="#contact">Get a Quote</a></li></ul></div>
+      <div><h4>Contact</h4><ul><li><a href="tel:+27835485485">083 548 5485</a></li><li><a href="tel:+27615844591">061 584 4591</a></li><li><a href="mailto:ndhleladumisani408@gmail.com">ndhleladumisani408@gmail.com</a></li><li>Field services &amp; breakdowns</li></ul></div>
+    </div>
+    <div class="copy"><span>© <span id="yr"></span> DN Fleet Repairs &amp; Maintenance. All rights reserved.</span><span>Website by <a href="https://lcdigitalsolution.co.za" target="_blank" rel="noopener">L.C Digital Solution WebCraft Studios</a></span></div>
+  </div>
+</footer>
+
+<div class="fab">
+  <a class="cl" href="tel:+27835485485" aria-label="Call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></a>
+  <a class="wa" href="https://wa.me/27835485485?text=Hi%20DN%20Fleet%2C%20I%27d%20like%20a%20quote." target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.3-.6-.4zM12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4C2.7 15.6 2.2 13.8 2.2 12 2.2 6.6 6.6 2.2 12 2.2S21.8 6.6 21.8 12 17.4 21.8 12 21.8zM12 0C5.4 0 0 5.4 0 12c0 2.1.6 4.2 1.6 6L0 24l6.2-1.6c1.8 1 3.8 1.5 5.8 1.5 6.6 0 12-5.4 12-12S18.6 0 12 0z"/></svg></a>
+</div>
+
+<script>
+// fallback for stock images
+document.querySelectorAll('img[data-fb]').forEach(function(im){
+  im.addEventListener('error',function(){ if(im.src.indexOf(im.dataset.fb)===-1) im.src=im.dataset.fb; });
+});
+document.getElementById('yr').textContent=new Date().getFullYear();
+// menu
+var links=document.getElementById('links');
+document.getElementById('burger').onclick=function(){links.classList.toggle('open')};
+links.querySelectorAll('a').forEach(function(a){a.onclick=function(){links.classList.remove('open')}});
+// hero slideshow
+var hs=document.querySelectorAll('#heroBg img'),hi=0;
+setInterval(function(){hs[hi].classList.remove('on');hi=(hi+1)%hs.length;hs[hi].classList.add('on')},6000);
+// marquee duplicate
+var t=document.getElementById('track');t.innerHTML+=t.innerHTML;
+// reveal
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});
+document.querySelectorAll('.rv').forEach(function(el,i){el.style.transitionDelay=(i%4)*0.08+'s';io.observe(el)});
+// gallery filter
+var figs=[].slice.call(document.querySelectorAll('#masonry figure'));
+document.querySelectorAll('#filters button').forEach(function(b){b.onclick=function(){
+  document.querySelectorAll('#filters button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');
+  figs.forEach(function(f){f.classList.toggle('hide',b.dataset.f!=='all'&&f.dataset.c!==b.dataset.f)});
+}});
+// lightbox
+var lb=document.getElementById('lb'),li=document.getElementById('lbImg'),lc=document.getElementById('lbCap'),cur=0;
+function vis(){return figs.filter(function(f){return !f.classList.contains('hide')})}
+function show(i){var v=vis();cur=(i+v.length)%v.length;var im=v[cur].querySelector('img');li.src=im.src;lc.textContent=im.alt;lb.classList.add('on')}
+figs.forEach(function(f){f.onclick=function(){show(vis().indexOf(f))}});
+lb.querySelector('.x').onclick=function(){lb.classList.remove('on')};
+lb.querySelector('.pv').onclick=function(e){e.stopPropagation();show(cur-1)};
+lb.querySelector('.nx').onclick=function(e){e.stopPropagation();show(cur+1)};
+lb.onclick=function(e){if(e.target===lb)lb.classList.remove('on')};
+document.addEventListener('keydown',function(e){if(!lb.classList.contains('on'))return;if(e.key==='Escape')lb.classList.remove('on');if(e.key==='ArrowRight')show(cur+1);if(e.key==='ArrowLeft')show(cur-1)});
+// quote form
+var via='wa';
+document.querySelectorAll('#qform button').forEach(function(b){b.onclick=function(){via=b.dataset.via}});
+document.getElementById('qform').onsubmit=function(e){
+  e.preventDefault();
+  var g=function(id){return document.getElementById(id).value.trim()};
+  var msg='Quote request - DN Fleet Repairs & Maintenance\n\nName: '+g('n')+'\nPhone: '+g('p')+'\nCompany: '+(g('co')||'-')+'\nLocation: '+(g('loc')||'-')+'\nEquipment: '+g('eq')+'\nService: '+g('sv')+'\n\nProblem:\n'+(g('m')||'-');
+  if(via==='wa') window.open('https://wa.me/27835485485?text='+encodeURIComponent(msg),'_blank');
+  else location.href='mailto:ndhleladumisani408@gmail.com?subject='+encodeURIComponent('Quote request - '+g('sv'))+'&body='+encodeURIComponent(msg);
+};
+</script>
+</body>
+</html>
