@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link rel="stylesheet" href="css/style.css?v=20261129">
+<link rel="stylesheet" href="css/style.css?v=20261217">
 <script>(function(){try{var t=localStorage.getItem('lc-theme');if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}document.documentElement.setAttribute('data-theme',t)}catch(e){document.documentElement.setAttribute('data-theme','dark')}})();</script>
 </head>
 <body>
@@ -264,6 +264,7 @@
             <option value="sent">Sent</option>
             <option value="viewed">Viewed</option>
             <option value="signed">Signed</option>
+            <option value="imported">From Paystack</option>
             <option value="cancelled">Cancelled</option>
           </select>
         </div>
@@ -339,13 +340,15 @@
           <h3 style="font-size:1rem">Payments &amp; retries</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn btn-ghost btn-sm" id="payRefreshBtn"><i class="fas fa-rotate"></i> Refresh</button>
+            <button class="btn btn-primary btn-sm" id="payImportBtn"><i class="fas fa-cloud-arrow-down"></i> Import from Paystack</button>
             <button class="btn btn-ghost btn-sm" id="paySyncBtn"><i class="fas fa-arrows-rotate"></i> Sync with Paystack</button>
           </div>
         </div>
 
+        <div class="pay-panel" id="importCard" style="display:none;margin-bottom:16px"></div>
         <div class="pay-panel" id="cronCard" style="margin-bottom:16px">
           <div class="flex-between"><h4 style="margin:0">Daily retry job</h4><span class="pill pill-warn" id="cronBadge">Checking…</span></div>
-          <p class="form-note" id="cronText" style="margin:8px 0 0">Failed subscription payments are retried on days 1, 3, 5, 7, 10 and 14 after the first failure. After that a payment request is emailed to the client.</p>
+          <p class="form-note" id="cronText" style="margin:8px 0 0">Failed subscription payments are retried once a day for 14 days after the first failure. After that a payment request is emailed to the client.</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
             <button class="btn btn-primary btn-sm" id="retryDryBtn"><i class="fas fa-flask"></i> Dry run</button>
             <button class="btn btn-danger btn-sm" id="retryLiveBtn"><i class="fas fa-bolt"></i> Run retries now (live)</button>
@@ -355,9 +358,10 @@
         </div>
 
         <h4 style="margin:6px 0 8px;font-size:.95rem">Subscriptions needing attention</h4>
+        <div id="attentionResult" style="display:none;margin-bottom:10px"></div>
         <div class="table-scroll" style="margin-bottom:18px">
           <table class="data-table" id="attentionTable">
-            <thead><tr><th>Client</th><th>Contract</th><th>Amount</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead>
+            <thead><tr><th>Client</th><th>Contract</th><th>Amount</th><th>Automatic retries</th><th style="text-align:right">Actions</th></tr></thead>
             <tbody id="attentionBody"><tr><td colspan="5"><div class="empty-state"><p>Loading…</p></div></td></tr></tbody>
           </table>
         </div>
@@ -992,29 +996,29 @@
   </div>
 </div>
 
-<script src="js/supabase-client.js?v=20261129"></script>
-<script src="js/billing-common.js?v=20261129"></script>
-<script src="js/contract-builder.js?v=20261129"></script>
-<script src="js/auth.js?v=20261129"></script>
-<script src="js/dashboard.js?v=20261129"></script>
-<script src="js/invoices.js?v=20261129"></script>
-<script src="js/contracts.js?v=20261129"></script>
-<script src="js/settings.js?v=20261129"></script>
-<script src="js/clients.js?v=20261129"></script>
-<script src="js/subscriptions.js?v=20261129"></script>
-<script src="js/client-picker.js?v=20261129"></script>
-<script src="js/billing.js?v=20261129"></script>
-<script src="js/payments.js?v=20261129"></script>
-<script src="js/recurring.js?v=20261129"></script>
+<script src="js/supabase-client.js?v=20261217"></script>
+<script src="js/billing-common.js?v=20261217"></script>
+<script src="js/contract-builder.js?v=20261217"></script>
+<script src="js/auth.js?v=20261217"></script>
+<script src="js/dashboard.js?v=20261217"></script>
+<script src="js/invoices.js?v=20261217"></script>
+<script src="js/contracts.js?v=20261217"></script>
+<script src="js/settings.js?v=20261217"></script>
+<script src="js/clients.js?v=20261217"></script>
+<script src="js/subscriptions.js?v=20261217"></script>
+<script src="js/client-picker.js?v=20261217"></script>
+<script src="js/billing.js?v=20261217"></script>
+<script src="js/payments.js?v=20261217"></script>
+<script src="js/recurring.js?v=20261217"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="js/charts-common.js?v=20261129"></script>
-<script src="js/finance-charts.js?v=20261129"></script>
-<script src="js/sites.js?v=20261129"></script>
-<script src="js/analytics.js?v=20261129"></script>
-<script src="js/health.js?v=20261129"></script>
-<script src="js/graphic-design-admin.js?v=20261129"></script>
-<script src="js/pdf-share.js?v=20261129"></script>
-<script src="js/legacy-pdf.js?v=20261129"></script>
+<script src="js/charts-common.js?v=20261217"></script>
+<script src="js/finance-charts.js?v=20261217"></script>
+<script src="js/sites.js?v=20261217"></script>
+<script src="js/analytics.js?v=20261217"></script>
+<script src="js/health.js?v=20261217"></script>
+<script src="js/graphic-design-admin.js?v=20261217"></script>
+<script src="js/pdf-share.js?v=20261217"></script>
+<script src="js/legacy-pdf.js?v=20261217"></script>
 <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
 <!-- PDF generation (admin only) -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>

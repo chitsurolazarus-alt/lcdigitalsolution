@@ -17,6 +17,7 @@ api(function () {
     case 'paystack-plan': return fn_paystack_plan($b);
     case 'paystack-subscription': return fn_paystack_subscription($b, $who);
     case 'paystack-sync': return fn_paystack_sync($b, $who);
+    case 'paystack-import': return fn_paystack_import($b, $who);
     case 'paystack-retry': return fn_paystack_retry($b, $who);
     case 'billing-alerts': require_once APP_DIR . '/lib/alerts.php'; return fn_billing_alerts($b, $who);
     case 'site-scan': require_once APP_DIR . '/lib/scan.php'; return fn_site_scan($b, $who);

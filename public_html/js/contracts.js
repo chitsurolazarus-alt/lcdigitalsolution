@@ -64,7 +64,7 @@ function contractPaymentState(c) {
   return { st, paid };
 }
 function contractPaymentBadge(c) {
-  if (c.status !== "signed") return "";
+  if (c.status !== "signed" && c.status !== "imported") return "";
   const { st, paid } = contractPaymentState(c);
   if (st === "paid") return ' <span class="pill pill-on">Paid</span>';
   if (st === "partially_paid") return ` <span class="pill pill-soon">Part-paid ${zar(paid)}</span>`;
@@ -102,7 +102,7 @@ function renderContracts() {
       a.push(`<button class="icon-btn" title="Create invoice from this contract" aria-label="Create invoice" onclick="invoiceFromContract('${c.id}')"><i class="fas fa-file-invoice-dollar"></i></button>`);
       a.push(`<button class="icon-btn" title="Email an invoice every month" aria-label="Bill by monthly email invoice" onclick="billContractMonthly('${c.id}')"><i class="fas fa-calendar-check"></i></button>`);
     }
-    if (c.status !== "signed") a.push(`<button class="icon-btn" title="Cancel" aria-label="Cancel contract" onclick="cancelContract('${c.id}')"><i class="fas fa-ban"></i></button>`);
+    if (c.status !== "signed" && c.status !== "imported") a.push(`<button class="icon-btn" title="Cancel" aria-label="Cancel contract" onclick="cancelContract('${c.id}')"><i class="fas fa-ban"></i></button>`);
     a.push(`<button class="icon-btn" title="Keep permanently" aria-label="Keep permanently" onclick="keepContractPermanently('${c.id}')"><i class="fas fa-bookmark"></i></button>`);
     a.push(`<button class="icon-btn icon-btn-danger" title="Delete permanently" aria-label="Delete contract" onclick="deleteContract('${c.id}')"><i class="fas fa-trash"></i></button>`);
     return `<tr>
@@ -474,7 +474,7 @@ async function viewContract(id) {
   const { data: cPays } = await supabase.from("payments").select("*").or(`contract_id.eq.${row.id}`).order("paid_at", { ascending: false });
   if (window.BILLING && cPays) cPays.forEach(p => { if (!BILLING.payments.some(x => x.id === p.id)) BILLING.payments.push(p); });
   const payState = contractPaymentState(row);
-  const paymentsBlock = row.status === "signed" ? `
+  const paymentsBlock = row.status === "signed" || row.status === "imported" ? `
     <h4 style="margin:18px 0 8px">Payments ${contractPaymentBadge(row)}</h4>
     <div class="table-scroll"><table class="data-table"><thead><tr><th>Date</th><th>Amount</th><th>Method</th><th>Receipt</th></tr></thead><tbody>
       ${(cPays || []).length ? cPays.map(p => `<tr><td>${esc(longDateTime(p.paid_at))}</td><td><strong>${zar(p.amount)}</strong>${p.is_test ? ' <span class="pill pill-test">TEST</span>' : ""}</td><td>${esc(typeof payMethodText === "function" ? payMethodText(p) : p.method)}</td>

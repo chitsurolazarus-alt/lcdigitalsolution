@@ -8,7 +8,8 @@
 
 const RETRY_ACTION_LABEL = {
   retry_charged: ["Retry charged", "pill-on"],
-  retry_failed: ["Retry failed", "pill-warn"],
+  retry_failed: ["Card declined", "pill-bad"],
+  retry_pending: ["Waiting for Paystack", "pill-warn"],
   payment_request_sent: ["Payment request sent", "pill-on"],
   recovered: ["Recovered", "pill-on"],
   summary: ["Run summary", "pill-off"],
@@ -28,6 +29,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("payRefreshBtn")?.addEventListener("click", loadPaymentsPanel);
   document.getElementById("retryDryBtn")?.addEventListener("click", () => runRetries(true));
   document.getElementById("retryLiveBtn")?.addEventListener("click", () => runRetries(false));
+  document.getElementById("payImportBtn")?.addEventListener("click", previewImport);
   document.getElementById("paySyncBtn")?.addEventListener("click", syncAllSubscriptions);
 });
 
@@ -38,7 +40,7 @@ async function loadPaymentsPanel() {
 async function loadCronStatus() {
   const badge = document.getElementById("cronBadge"), text = document.getElementById("cronText");
   if (!badge) return;
-  const base = "Failed subscription payments are retried on days 1, 3, 5, 7, 10 and 14 after the first failure. After that a payment request is emailed to the client.";
+  const base = "Failed subscription payments are retried once a day for 14 days after the first failure. After that a payment request is emailed to the client.";
   const { data, error } = await supabase.rpc("payments_cron_status");
   if (error || !data) { badge.textContent = "Unknown"; badge.className = "pill pill-warn"; text.textContent = base + " (Couldn't read the schedule status.)"; return; }
   if (!data.scheduled) {
@@ -52,18 +54,21 @@ async function loadCronStatus() {
   text.innerHTML = `${esc(base)} Runs every day at 05:00 UTC (07:00 South Africa time). ${last}`;
 }
 
+let ATTENTION = [];
 async function loadAttention() {
   const tb = document.getElementById("attentionBody");
   if (!tb) return;
   const { data, error } = await supabase.from("contracts").select("*").eq("subscription_status", "attention");
   if (error) { tb.innerHTML = `<tr><td colspan="5"><div class="empty-state"><p>${esc(error.message)}</p></div></td></tr>`; return; }
-  if (!data?.length) { tb.innerHTML = `<tr><td colspan="5"><div class="empty-state"><i class="fas fa-circle-check"></i><p>No failed subscription payments right now.</p></div></td></tr>`; return; }
+  ATTENTION = data || [];
+  if (!data?.length) { tb.innerHTML = `<tr><td colspan="5"><div class="empty-state"><i class="fas fa-circle-check"></i><p>No failed subscription payments right now. Client missing? Tap “Import from Paystack”.</p></div></td></tr>`; return; }
   tb.innerHTML = data.map(c => `<tr>
     <td><strong>${esc(c.client_name)}</strong></td>
     <td>${esc(c.contract_number || "—")}</td>
     <td>${zar(c.recurring_amount)}</td>
-    <td><span class="pill pill-warn">Payment failed</span></td>
-    <td style="text-align:right"><button class="btn btn-ghost btn-sm" onclick="syncOneSubscription('${c.id}')"><i class="fas fa-arrows-rotate"></i> Sync</button></td></tr>`).join("");
+    <td><label class="check-row" style="margin:0"><input type="checkbox" ${c.auto_retry === false ? "" : "checked"} onchange="setAutoRetry('${c.id}', this)"> ${c.auto_retry === false ? "Off" : "On"}</label></td>
+    <td style="text-align:right;white-space:nowrap"><button class="btn btn-primary btn-sm" onclick="retryOne('${c.id}', this)"><i class="fas fa-bolt"></i> Retry now</button>
+      <button class="btn btn-ghost btn-sm" onclick="syncOneSubscription('${c.id}')"><i class="fas fa-arrows-rotate"></i> Sync</button></td></tr>`).join("");
 }
 
 async function loadRetryLog() {
@@ -96,6 +101,68 @@ async function loadPaymentsList() {
 }
 
 /* ---------- actions ---------- */
+/* Retry one client. Checks first (charges nobody), shows the card and amount, then charges after a confirm. */
+async function retryOne(id, btn) {
+  const c = ATTENTION.find(x => x.id === id); if (!c) return;
+  const box = document.getElementById("attentionResult"), old = btn.innerHTML;
+  const show = (x) => { const why = x.detail?.gateway || x.detail?.error || x.detail?.via; box.style.display = "block"; box.innerHTML = `<div class="notice-box"><strong>${esc(c.client_name)}</strong> ${retryActionPill(x.action, false, x.detail)} ${esc(why || "")}</div>`; };
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Checking…';
+  try {
+    const p = (await callFn("paystack-retry", { contract_id: id, dry: true })).results[0] || {};
+    const ready = p.action === "retry_charged";
+    if (ready && !confirm(`Charge ${c.client_name} ${zar(p.amount)} now${p.detail?.card ? ` on the ${p.detail.card}` : ""}?\n\nThis is a real charge for their failed subscription payment.`)) return;
+    if (!ready && p.action !== "recovered") return show(p);
+    btn.innerHTML = '<span class="spinner"></span> ' + (ready ? "Charging…" : "Updating…");
+    show((await callFn("paystack-retry", { contract_id: id, dry: false })).results[0] || {});
+    if (typeof loadContracts === "function") await loadContracts();
+    await loadPaymentsPanel();
+  } catch (e) { alert("Couldn't retry: " + e.message + "\n\nCheck Paystack before trying again."); }
+  finally { btn.disabled = false; btn.innerHTML = old; }
+}
+
+async function setAutoRetry(id, box) {
+  const on = box.checked, c = ATTENTION.find(x => x.id === id) || {};
+  if (on && !confirm(`Turn on automatic retries for ${c.client_name || "this client"}?\n\nTheir saved card will be charged ${zar(c.recurring_amount)} at the next 07:00 run, then once a day until it pays, up to 14 days after the failure. If it failed more than 14 days ago, they're emailed a payment request instead.`)) { box.checked = false; return; }
+  const { error } = await supabase.from("contracts").update({ auto_retry: on }).eq("id", id);
+  if (error) { alert(error.message); box.checked = !on; return; }
+  toast(on ? "Automatic retries are on." : "Automatic retries are off.");
+  if (typeof loadContracts === "function") await loadContracts();
+  await loadAttention();
+}
+
+/* Bring in subscriptions that were set up directly in Paystack. */
+async function previewImport() {
+  const card = document.getElementById("importCard"), btn = document.getElementById("payImportBtn"), old = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Looking…';
+  try {
+    const r = await callFn("paystack-import", { dry: true });
+    const fresh = r.results.filter(x => !x.on_dashboard);
+    card.style.display = "block";
+    card.innerHTML = `<h4 style="margin:0 0 6px">Import from Paystack</h4>` + (fresh.length ? `
+      <p class="form-note" style="margin:0 0 10px">These subscriptions are in Paystack but not on your dashboard. Importing charges nobody, and automatic retries stay off until you turn them on.</p>
+      ${fresh.map(x => `<label class="check-row" style="margin:8px 0"><input type="checkbox" class="imp" value="${esc(x.code)}" checked> <span><strong>${esc(x.client)}</strong> · ${zar(x.amount)} / ${esc((INTERVAL_WORD[x.interval] || x.interval || "month").split(" ")[0])} ${x.status === "attention" ? '<span class="pill pill-bad">Payment failed</span>' : `<span class="pill pill-on">${esc(x.status)}</span>`}<br><span class="muted" style="font-size:.78rem;word-break:break-word">${esc([x.plan, x.email].filter(Boolean).join(" · "))}</span></span></label>`).join("")}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-primary btn-sm" id="importGo">Import selected</button><button class="btn btn-ghost btn-sm" id="importNo">Close</button></div>`
+      : `<p class="form-note" style="margin:0 0 10px">Everything in Paystack is already on your dashboard (${r.results.length} subscription${r.results.length === 1 ? "" : "s"}).</p><button class="btn btn-ghost btn-sm" id="importNo">Close</button>`);
+    document.getElementById("importNo").onclick = () => { card.style.display = "none"; };
+    document.getElementById("importGo")?.addEventListener("click", runImport);
+  } catch (e) { alert("Couldn't read Paystack: " + e.message); }
+  finally { btn.disabled = false; btn.innerHTML = old; }
+}
+async function runImport() {
+  const codes = [...document.querySelectorAll("#importCard .imp:checked")].map(x => x.value), go = document.getElementById("importGo");
+  if (!codes.length) return alert("Tick at least one subscription.");
+  go.disabled = true; go.innerHTML = '<span class="spinner"></span> Importing…';
+  try {
+    const r = await callFn("paystack-import", { dry: false, codes });
+    const bad = r.results.filter(x => x.error || x.note);
+    toast(`Imported ${r.results.filter(x => !x.error).length} of ${codes.length}.`);
+    document.getElementById("importCard").style.display = "none";
+    if (bad.length) alert(bad.map(x => `${x.client}: ${x.error || x.note}`).join("\n"));
+    if (typeof loadContracts === "function") await loadContracts();
+    await loadPaymentsPanel();
+  } catch (e) { alert("Import failed: " + e.message); go.disabled = false; go.textContent = "Import selected"; }
+}
+
 async function runRetries(dry) {
   const box = document.getElementById("retryResult"), btn = document.getElementById(dry ? "retryDryBtn" : "retryLiveBtn");
   if (!dry && !confirm("Run the retries now for real?\n\nThis will CHARGE the saved cards of clients whose subscription payment failed, if a retry is due today.\n\nPress “Dry run” first if you want to preview it.")) return;

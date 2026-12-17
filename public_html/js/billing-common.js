@@ -63,7 +63,7 @@ function hardenSignatureCanvas(canvas) {
   ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => canvas.addEventListener(t, () => { drawing = false; }));
   canvas.addEventListener("wheel", (e) => { if (drawing) stop(e); }, { passive: false });
 }
-const INTERVAL_WORD = { monthly: "month", quarterly: "quarter (three months)", annually: "year" };
+const INTERVAL_WORD = { hourly: "hour", daily: "day", weekly: "week", monthly: "month", quarterly: "quarter (three months)", biannually: "six months", annually: "year" };
 const INTERVAL_ADV  = { monthly: "monthly", quarterly: "quarterly", annually: "annually" };
 
 /* Absolute URL of a sibling page, e.g. pageUrl("contract-sign.html", {token}) */
@@ -95,7 +95,7 @@ function paystackBadge(method) {
 function docStatusBadge(status) {
   const map = {
     draft: ["st-draft", "Draft"], sent: ["st-sent", "Sent"], viewed: ["st-viewed", "Viewed"],
-    signed: ["st-signed", "Signed"], paid: ["st-paid", "Paid"], partially_paid: ["st-partial", "Partially paid"],
+    signed: ["st-signed", "Signed"], imported: ["st-viewed", "From Paystack"], paid: ["st-paid", "Paid"], partially_paid: ["st-partial", "Partially paid"],
     overdue: ["st-overdue", "Overdue"], cancelled: ["st-cancelled", "Cancelled"],
   };
   const [cls, label] = map[status] || ["st-draft", status || "—"];

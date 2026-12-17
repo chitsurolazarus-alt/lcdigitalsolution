@@ -4,6 +4,20 @@ declare(strict_types=1);
 
 /** @return array<string, array<string,string>>  table => [column => type] where type ∈ uuid,text,int,num,bool,json,array,ts,date */
 function schema_map(bool $refresh = false): array {
+  $m = schema_map_raw($refresh);
+  if (isset($m['contracts']) && !isset($m['contracts']['payment_failed_at']) && !db()->inTransaction()) { upgrade_contracts_table(); $m = schema_map_raw(true); }
+  return $m;
+}
+
+/** Adds the columns for imported Paystack subscriptions. Runs once, by itself, after the update is deployed. */
+function upgrade_contracts_table(): void {
+  foreach (['source VARCHAR(30) NULL', 'auto_retry TINYINT(1) NOT NULL DEFAULT 1', 'payment_failed_at DATETIME(6) NULL'] as $col) {
+    try { db()->exec("ALTER TABLE contracts ADD COLUMN $col"); }
+    catch (PDOException $e) { if (($e->errorInfo[1] ?? 0) !== 1060) throw $e; }   // 1060 = already there
+  }
+}
+
+function schema_map_raw(bool $refresh): array {
   static $map = null;
   if ($map !== null && !$refresh) return $map;
   $cache = APP_DIR . '/cache/schema.json';

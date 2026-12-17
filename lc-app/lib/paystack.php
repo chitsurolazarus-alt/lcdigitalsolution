@@ -2,13 +2,15 @@
 // Paystack REST wrapper + ports of the paystack-* edge functions.
 declare(strict_types=1);
 
+require_once __DIR__ . '/paystack_retry.php';   // import + retries
+
 class PaystackError extends Exception { public int $status; public function __construct(string $m, int $s) { parent::__construct($m); $this->status = $s; } }
 
 function paystack_key(): string { $k = (string)cfg('paystack_secret', ''); if ($k === '') throw new ApiError('Paystack secret key is not set on the server (config.php).', 500); return $k; }
 function is_test_key(): bool { return str_starts_with((string)cfg('paystack_secret', ''), 'sk_test_'); }
 
 function paystack(string $path, string $method = 'GET', ?array $body = null) {
-  $ch = curl_init('https://api.paystack.co' . $path);
+  $ch = curl_init(cfg('paystack_api', 'https://api.paystack.co') . $path);
   curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CUSTOMREQUEST => $method, CURLOPT_TIMEOUT => 30,
     CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . paystack_key(), 'Content-Type: application/json']]);
   if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body, JSON_UNESCAPED_SLASHES));
@@ -121,7 +123,7 @@ function fn_paystack_subscription(array $b, string $who): array {
 
 /* ---- paystack-sync (admin) ---- */
 function fn_paystack_sync(array $b, string $who): array {
-  $MAP = ['active' => 'active', 'non-renewing' => 'non-renewing', 'attention' => 'attention', 'cancelled' => 'cancelled', 'complete' => 'completed', 'completed' => 'completed'];
+  schema_map();
   $id = $b['contract_id'] ?? null;
   $sql = "SELECT * FROM contracts WHERE billing_type = 'recurring' AND payment_method = 'paystack'";
   $rows = $id ? q_all("$sql AND id = ?", [$id]) : q_all("$sql AND subscription_status IS NOT NULL AND subscription_status NOT IN ('cancelled','completed')");
@@ -138,8 +140,10 @@ function fn_paystack_sync(array $b, string $who): array {
       if ($c['paystack_subscription_code']) {
         try {
           $s = paystack('/subscription/' . rawurlencode($c['paystack_subscription_code']));
-          $status = $MAP[$s['status'] ?? ''] ?? $c['subscription_status'];
-          q("UPDATE contracts SET subscription_status = ?, next_payment_date = ? $planSql WHERE id = ?", [$status, !empty($s['next_payment_date']) ? ts_to_db($s['next_payment_date']) : null, $c['id']]);
+          $status = sub_status($s) ?? $c['subscription_status']; $failedAt = sub_failed_at($s);
+          // Paystack keeps saying "attention" until the next billing date, even after a retry collected the money
+          if ($status === 'attention' && $failedAt && q_val('SELECT 1 FROM payments WHERE contract_id = ? AND paid_at > ?', [$c['id'], ts_to_db($failedAt)])) $status = 'active';
+          q("UPDATE contracts SET subscription_status = ?, payment_failed_at = ?, next_payment_date = ? $planSql WHERE id = ?", [$status, $failedAt ? ts_to_db($failedAt) : null, !empty($s['next_payment_date']) ? ts_to_db($s['next_payment_date']) : null, $c['id']]);
           $r['after'] = $status; $r['note'] = $status === $c['subscription_status'] ? 'already in sync' : 'updated from Paystack';
         } catch (Throwable $e) {
           if (!ps_not_found($e)) throw $e;
@@ -161,70 +165,10 @@ function fn_paystack_sync(array $b, string $who): array {
   return ['mode' => $mode, 'checked' => count($results), 'results' => $results];
 }
 
-/* ---- paystack-retry (cron or admin; admins get a dry run unless dry:false) ---- */
-function fn_paystack_retry(array $b, string $actor): array {
-  $RETRY_DAYS = [1, 3, 5, 7, 10, 14]; $MAX_DAYS = 14; $DAY = 86400;
-  $dry = $actor === 'cron' ? false : (($b['dry'] ?? true) !== false);
-  $run = uuid4(); $mode = is_test_key() ? 'test' : 'live'; $results = [];
-  $log = function (?array $c, string $action, array $x = []) use ($run, $dry, $actor, $mode, &$results) {
-    row_insert('payment_retry_log', ['run_id' => $run, 'run_at' => now_iso(), 'dry' => $dry, 'subscription_code' => $c['paystack_subscription_code'] ?? null,
-      'customer_email' => $c['client_email'] ?? null, 'action' => $action, 'day_count' => $x['day'] ?? null, 'amount_cents' => $x['cents'] ?? null,
-      'detail' => array_merge(['contract' => $c['contract_number'] ?? null, 'actor' => $actor, 'mode' => $mode], (array)($x['detail'] ?? []))]);
-    $results[] = ['contract' => $c['contract_number'] ?? null, 'client' => $c['client_name'] ?? null, 'action' => $action, 'day' => $x['day'] ?? null,
-      'amount' => isset($x['cents']) ? $x['cents'] / 100 : null, 'detail' => $x['detail'] ?? null];
-  };
-  $rows = q_all("SELECT * FROM contracts WHERE billing_type = 'recurring' AND payment_method = 'paystack' AND subscription_status = 'attention' AND paystack_subscription_code IS NOT NULL");
-  foreach ($rows as $raw) {
-    $c = decode_row('contracts', $raw);
-    try {
-      $cents = cents($c['recurring_amount']);
-      $fails = q_all("SELECT created_at FROM paystack_events WHERE event = 'invoice.payment_failed' AND subscription_code = ? ORDER BY created_at ASC", [$c['paystack_subscription_code']]);
-      $last = q_one('SELECT paid_at, is_test, raw FROM payments WHERE contract_id = ? ORDER BY paid_at DESC LIMIT 1', [$c['id']]);
-      $lastPaid = $last ? strtotime($last['paid_at'] . ' UTC') : null;
-      $failures = array_values(array_filter($fails, fn($e) => !$lastPaid || strtotime($e['created_at'] . ' UTC') > $lastPaid));
-      if (!$failures) { $log($c, 'skipped_no_failure_event', ['cents' => $cents]); continue; }
-      $firstFail = strtotime($failures[0]['created_at'] . ' UTC');
-      $day = (int)floor((time() - $firstFail) / $DAY);
-      $acted = q_all('SELECT action, run_at FROM payment_retry_log WHERE subscription_code = ? AND dry = 0 AND run_at >= ?', [$c['paystack_subscription_code'], gmdate('Y-m-d H:i:s', $firstFail)]);
-      $attempts = array_filter($acted, fn($a) => in_array($a['action'], ['retry_charged', 'retry_failed'], true));
-      $requestSent = (bool)array_filter($acted, fn($a) => $a['action'] === 'payment_request_sent');
-      $startToday = strtotime(gmdate('Y-m-d') . ' 00:00:00 UTC');
-      if (array_filter($acted, fn($a) => strtotime($a['run_at'] . ' UTC') >= $startToday && $a['action'] !== 'summary')) { $log($c, 'skipped_already_tried_today', ['day' => $day, 'cents' => $cents]); continue; }
-      if ($day < 1) { $log($c, 'skipped_too_early', ['day' => $day, 'cents' => $cents]); continue; }
-      if ($day > $MAX_DAYS) {
-        if ($requestSent) { $log($c, 'skipped_payment_request_already_sent', ['day' => $day, 'cents' => $cents]); continue; }
-        if (!$c['paystack_customer_code']) { $log($c, 'skipped_no_customer_code', ['day' => $day, 'cents' => $cents]); continue; }
-        if ($dry) { $log($c, 'payment_request_sent', ['day' => $day, 'cents' => $cents, 'detail' => ['would' => true]]); continue; }
-        $due = gmdate('Y-m-d', time() + 7 * $DAY);
-        $pr = paystack('/paymentrequest', 'POST', ['customer' => $c['paystack_customer_code'], 'amount' => $cents, 'currency' => 'ZAR', 'due_date' => $due, 'send_notification' => true,
-          'description' => trim(($c['service_description'] ?: 'Subscription') . ' - overdue payment (' . ($c['contract_number'] ?? '') . ')')]);
-        $log($c, 'payment_request_sent', ['day' => $day, 'cents' => $cents, 'detail' => ['request_code' => $pr['request_code'] ?? null, 'due' => $due]]);
-        continue;
-      }
-      $dueCount = count(array_filter($RETRY_DAYS, fn($d) => $d <= $day));
-      if (count($attempts) >= $dueCount) { $log($c, 'skipped_not_due_yet', ['day' => $day, 'cents' => $cents, 'detail' => ['attempts' => count($attempts)]]); continue; }
-      $rawPay = $last ? json_decode((string)$last['raw'], true) : null;
-      $auth = $rawPay['data']['authorization'] ?? null;
-      if (empty($auth['authorization_code']) || ($auth['reusable'] ?? null) === false) { $log($c, 'skipped_no_authorization', ['day' => $day, 'cents' => $cents]); continue; }
-      if ($last && (bool)$last['is_test'] !== is_test_key()) { $log($c, 'skipped_mode_mismatch', ['day' => $day, 'cents' => $cents, 'detail' => ['payment_was_test' => (bool)$last['is_test']]]); continue; }
-      if (!$c['client_email']) { $log($c, 'skipped_no_email', ['day' => $day, 'cents' => $cents]); continue; }
-      if ($dry) { $log($c, 'retry_charged', ['day' => $day, 'cents' => $cents, 'detail' => ['would' => true, 'attempt' => count($attempts) + 1]]); continue; }
-      try {
-        $ch = paystack('/transaction/charge_authorization', 'POST', ['email' => $c['client_email'], 'amount' => $cents, 'currency' => 'ZAR', 'authorization_code' => $auth['authorization_code'],
-          'reference' => 'RTRY-' . base_convert((string)(int)(microtime(true) * 1000), 10, 36) . '-' . substr(uuid4(), 0, 6),
-          'metadata' => ['kind' => 'subscription', 'retry' => true, 'contract_id' => $c['id'], 'client_id' => $c['client_id']]]);
-        if (($ch['status'] ?? '') === 'success') $log($c, 'retry_charged', ['day' => $day, 'cents' => $cents, 'detail' => ['reference' => $ch['reference'] ?? null]]);
-        else $log($c, 'retry_failed', ['day' => $day, 'cents' => $cents, 'detail' => ['status' => $ch['status'] ?? null, 'gateway' => $ch['gateway_response'] ?? null]]);
-      } catch (Throwable $e) { $log($c, 'retry_failed', ['day' => $day, 'cents' => $cents, 'detail' => ['error' => $e->getMessage()]]); }
-    } catch (Throwable $e) { $log($c, 'retry_failed', ['detail' => ['error' => $e->getMessage()]]); }
-  }
-  $log(null, 'summary', ['detail' => ['checked' => count($rows), 'dry' => $dry]]);
-  return ['run_id' => $run, 'dry' => $dry, 'mode' => $mode, 'checked' => count($rows), 'results' => $results];
-}
-
 /* ---- paystack-webhook ---- */
 function paystack_webhook(string $raw, string $sig): array {
   if ($sig === '' || !hash_equals(hash_hmac('sha512', $raw, paystack_key()), $sig)) throw new ApiError('bad signature', 401);
+  schema_map();
   $ev = json_decode($raw, true) ?: [];
   $d = $ev['data'] ?? [];
   $subCode = $d['subscription_code'] ?? ($d['subscription']['subscription_code'] ?? null);
@@ -276,7 +220,15 @@ function paystack_webhook(string $raw, string $sig): array {
       break;
     case 'invoice.payment_failed':
       if ($subCode) {
-        q("UPDATE contracts SET subscription_status = 'attention' WHERE paystack_subscription_code = ?", [$subCode]);
+        if (q_val('SELECT 1 FROM contracts WHERE paystack_subscription_code = ?', [$subCode]))
+          q("UPDATE contracts SET subscription_status = 'attention', payment_failed_at = ? WHERE paystack_subscription_code = ?", [now_db(), $subCode]);
+        else {
+          // set up directly in Paystack and never imported: add it so the failure shows up (automatic retries stay off)
+          try {
+            $i = import_subscription(paystack('/subscription/' . rawurlencode($subCode)), 'webhook');
+            q("UPDATE contracts SET subscription_status = 'attention', payment_failed_at = COALESCE(payment_failed_at, ?) WHERE id = ? AND subscription_status = 'active'", [now_db(), $i['contract']['id']]);
+          } catch (Throwable $e) { log_error($e); }
+        }
         try { require_once __DIR__ . '/alerts.php'; fn_billing_alerts([], 'system'); } catch (Throwable $e) { log_error($e); }
       }
       break;

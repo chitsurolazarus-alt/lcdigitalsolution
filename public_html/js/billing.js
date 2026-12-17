@@ -71,11 +71,12 @@ function computeBilling(data, today) {
     r.contracts.forEach(c => {
       const dead = c.status === "cancelled" || c.subscription_status === "cancelled" || c.subscription_status === "completed";
       c._dead = dead;
-      if (dead || c.status !== "signed") return;
+      if (dead || (c.status !== "signed" && c.status !== "imported")) return;
+      const linkTok = c.status === "signed" ? c.token : null;   // imported subscriptions have no contract page to link to
       if (c.billing_type === "recurring" && c.payment_method === "paystack") {
         if (c.subscription_status === "attention") failedContract = c;
         else if ((c.subscription_status === "active" || c.subscription_status === "non-renewing") && c.next_payment_date)
-          r.open.push({ kind: "subscription", id: c.id, ref: (c.contract_number || "Subscription"), due: saDate(c.next_payment_date), amount: money2(c.recurring_amount), token: c.token, linkPage: "contract-sign.html", upcoming: true });
+          r.open.push({ kind: "subscription", id: c.id, ref: (c.contract_number || "Subscription"), due: saDate(c.next_payment_date), amount: money2(c.recurring_amount), token: linkTok, linkPage: "contract-sign.html", upcoming: true });
         else if (c.subscription_status === "pending") r.open.push({ kind: "subscription", id: c.id, ref: (c.contract_number || "Subscription") + " (first payment)", due: null, amount: money2(c.recurring_amount), token: c.token, linkPage: "contract-sign.html" });
         return;
       }
@@ -114,11 +115,17 @@ function computeBilling(data, today) {
       const sub = failedContract.paystack_subscription_code;
       const lastPaid = paid[0] ? new Date(paid[0].paid_at) : null;
       const fails = failEvents.filter(e => e.subscription_code === sub && (!lastPaid || new Date(e.created_at) > lastPaid)).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-      const day = fails.length ? Math.floor((Date.now() - new Date(fails[0].created_at)) / 86400000) : 0;
+      // same rule as the server: count from the first failure of the current billing period
+      const times = fails.map(e => +new Date(e.created_at));
+      if (failedContract.payment_failed_at && (!lastPaid || new Date(failedContract.payment_failed_at) > lastPaid)) times.push(+new Date(failedContract.payment_failed_at));
+      let start = 0; times.sort((a, b) => a - b).forEach(t => { if (!start || t - start > RETRY_WINDOW_DAYS * 86400000) start = t; });
+      const day = start ? Math.floor((Date.now() - start) / 86400000) : 0;
+      const auto = failedContract.auto_retry !== false;
       r.failedContract = failedContract; r.failedDay = Math.max(1, day);
       r.status = "failed";
-      r.statusText = day > RETRY_WINDOW_DAYS ? "Failed — payment request sent" : `Failed — retrying day ${Math.max(1, day)} of ${RETRY_WINDOW_DAYS}`;
-      r.next = { kind: "subscription", id: failedContract.id, ref: failedContract.contract_number || "Subscription", due: null, amount: money2(failedContract.recurring_amount), token: failedContract.token, linkPage: "contract-sign.html", retry: true };
+      r.autoRetry = auto;
+      r.statusText = !auto ? "Failed — automatic retries off" : day > RETRY_WINDOW_DAYS ? "Failed — payment request sent" : `Failed — retrying day ${Math.max(1, day)} of ${RETRY_WINDOW_DAYS}`;
+      r.next = { kind: "subscription", id: failedContract.id, ref: failedContract.contract_number || "Subscription", due: null, amount: money2(failedContract.recurring_amount), token: failedContract.status === "signed" ? failedContract.token : null, linkPage: "contract-sign.html", retry: auto };
     } else if (everyContractDead && !r.open.length) { r.status = "cancelled"; r.statusText = "Cancelled"; }
     else if (overdueItems.length) { r.status = "overdue"; r.statusText = `Overdue — ${dayDiff(today, overdueItems[0].due)} day${dayDiff(today, overdueItems[0].due) === 1 ? "" : "s"}`; }
     else if (r.next && dayDiff(r.next.due, today) <= DUE_SOON_DAYS) { r.status = "soon"; const n = dayDiff(r.next.due, today); r.statusText = n <= 0 ? "Due today" : `Due in ${n} day${n === 1 ? "" : "s"}`; }
@@ -146,7 +153,7 @@ function reminderMessage(row, item) {
   const link = item && item.token ? pageUrl(item.linkPage, { token: item.token }) : "";
   const sign = "\n\nThank you,\nL.C Digital Solution";
   if (row.status === "failed")
-    return `Hi ${first}, your ${zar(item?.amount)} card payment for your subscription didn't go through. We'll keep retrying, but you can also update your card or pay now by replying here and we'll send a secure link.${sign}`;
+    return `Hi ${first}, your ${zar(item?.amount)} card payment for your subscription didn't go through. ${row.autoRetry === false ? "Please reply here and we'll send a secure link to pay or update your card." : "We'll keep retrying, but you can also update your card or pay now by replying here and we'll send a secure link."}${sign}`;
   if (item && item.due && item.due < saToday())
     return `Hi ${first}, a friendly reminder: your payment of ${zar(item.amount)} for ${item.ref} was due on ${longDate(item.due)}.${link ? ` You can pay securely here: ${link}` : ""}\n\nIf you've already paid, please ignore this message.${sign}`;
   if (item && item.due)
@@ -189,7 +196,7 @@ function lastPaymentCell(r) {
 function nextPaymentCell(r) {
   const n = r.next;
   if (!n) return r.status === "cancelled" ? '<span class="muted">—</span>' : '<span class="muted">Nothing due</span>';
-  const when = n.retry ? "Retrying" : n.due ? longDate(n.due) : "When invoiced / on signing";
+  const when = r.status === "failed" ? (n.retry ? "Retrying" : "Failed, not retrying") : n.due ? longDate(n.due) : "When invoiced / on signing";
   return `${esc(when)}<br><span class="muted" style="font-size:.78rem">${zar(n.amount)} · ${esc(n.ref)}</span>`;
 }
 

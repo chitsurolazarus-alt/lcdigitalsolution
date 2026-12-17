@@ -33,8 +33,8 @@ function fn_billing_alerts(array $b, string $actor): array {
     if ($n < 0) $push('overdue', 'invoice', $i['id'], $d, $i, $bal, $det);
     elseif ($n === HEADS_UP_DAYS) $push('due_soon', 'invoice', $i['id'], $d, $i, $bal, $det);
   }
-  foreach (decode_rows('contracts', q_all("SELECT * FROM contracts WHERE status = 'signed'")) as $c) {
-    if ($c['subscription_status'] === 'attention') { $push('failed', 'subscription', $c['id'], null, $c, (float)$c['recurring_amount'], ['ref' => $c['contract_number'], 'phone' => $c['client_phone']]); continue; }
+  foreach (decode_rows('contracts', q_all("SELECT * FROM contracts WHERE status IN ('signed','imported')")) as $c) {
+    if ($c['subscription_status'] === 'attention') { $push('failed', 'subscription', $c['id'], null, $c, (float)$c['recurring_amount'], ['ref' => $c['contract_number'], 'phone' => $c['client_phone'], 'auto' => $c['auto_retry'] ?? true]); continue; }
     if ($c['billing_type'] === 'recurring') {
       if ($c['subscription_status'] === 'active' && $c['next_payment_date']) {
         $d = sa_date($c['next_payment_date']);
@@ -67,7 +67,7 @@ function fn_billing_alerts(array $b, string $actor): array {
   foreach ($fresh as $a) $groups[$a['kind']][] = $a;
   $line = function ($a) use ($today) {
     $ref = !empty($a['detail']['ref']) ? ' for ' . $a['detail']['ref'] : '';
-    if ($a['kind'] === 'failed') return "{$a['client_name']}: " . zar($a['amount']) . " subscription payment$ref FAILED (retries run automatically for 14 days)";
+    if ($a['kind'] === 'failed') return "{$a['client_name']}: " . zar($a['amount']) . " subscription payment$ref FAILED (" . (($a['detail']['auto'] ?? true) ? 'retried automatically every day for 14 days' : 'automatic retries are OFF, open Payments to retry') . ')';
     if ($a['kind'] === 'overdue') return "{$a['client_name']}: " . zar($a['amount']) . "$ref was due " . long_date($a['due_date']) . ' (' . (-day_diff($a['due_date'], $today)) . ' day(s) overdue)';
     return "{$a['client_name']}: " . zar($a['amount']) . "$ref is due " . long_date($a['due_date']);
   };
