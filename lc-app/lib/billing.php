@@ -130,6 +130,10 @@ function sign_contract_v2(array $a): array {
       [$name, $phone, $email, $sig, $sigType, $nowDb, $ip ?: null, $ua, $hash, $nowDb, $email, $phone, $addr, $idNo, $co, $cid, $row['id']]);
     db()->commit();
   } catch (Throwable $e) { db()->rollBack(); throw $e; }
+  try {   // tell Lazarus, after the client already has their answer
+    require_once APP_DIR . '/lib/push.php'; require_once APP_DIR . '/lib/site27.php';
+    after_reply(fn() => alert_me("$name signed the contract", ['Contract' => $row['contract_number'], 'Work' => $row['service_description'], 'Phone' => $phone, 'Email' => $email], 'contracts'));
+  } catch (Throwable $e) { log_error($e); }
   return ['ok' => true, 'signed_at' => $nowIso, 'doc_hash' => $hash, 'ip' => $ip ?: null];
 }
 

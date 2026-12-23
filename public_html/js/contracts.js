@@ -23,17 +23,17 @@ async function loadTemplates() {
   if (error) { console.error(error); return; }
   TEMPLATES = data || [];
   const sel = document.getElementById("contractTemplate");
-  if (sel) sel.innerHTML = `<option value="">— None (use the structured contract above) —</option>` +
+  if (sel) sel.innerHTML = `<option value="">No, use the contract above</option>` +
     TEMPLATES.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
 }
 
 async function loadContracts() {
   const tbody = document.getElementById("contractTableBody");
-  if (tbody) tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>Loading…</p></div></td></tr>`;
+  if (tbody) tbody.innerHTML = `<p class="sorry">Loading...</p>`;
   const { data, error } = await supabase.from("contracts").select("*").order("created_at", { ascending: false });
   if (error) {
     console.error(error);
-    if (tbody) tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="fas fa-triangle-exclamation"></i><p>Couldn't load contracts.</p></div></td></tr>`;
+    if (tbody) tbody.innerHTML = `<p class="sorry">Your contracts could not load. Check your internet, then open this page again.</p>`;
     return;
   }
   CONTRACTS = data || [];
@@ -71,53 +71,6 @@ function contractPaymentBadge(c) {
   return ' <span class="pill pill-soon">Unpaid</span>';
 }
 
-function renderContracts() {
-  const tbody = document.getElementById("contractTableBody");
-  if (!tbody) return;
-  const q = (document.getElementById("contractSearch")?.value || "").toLowerCase().trim();
-  const f = document.getElementById("contractStatusFilter")?.value || "";
-  const rows = CONTRACTS.filter(c => {
-    const matchQ = !q || (c.client_name || "").toLowerCase().includes(q) || (c.contract_number || "").toLowerCase().includes(q);
-    return matchQ && (!f || c.status === f);
-  });
-  if (!CONTRACTS.length) {
-    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="fas fa-file-signature"></i><p>No contracts yet — create your first one.</p></div></td></tr>`;
-    return;
-  }
-  if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="fas fa-search"></i><p>No contracts match your filter.</p></div></td></tr>`;
-    return;
-  }
-  tbody.innerHTML = rows.map(c => {
-    const a = [];
-    a.push(`<button class="icon-btn" title="View" aria-label="View contract" onclick="viewContract('${c.id}')"><i class="fas fa-eye"></i></button>`);
-    if (c.status === "draft") {
-      a.push(`<button class="icon-btn" title="Edit" aria-label="Edit contract" onclick="openContractModal('${c.id}')"><i class="fas fa-pen"></i></button>`);
-      a.push(`<button class="icon-btn" title="Send" aria-label="Send contract" onclick="sendContract('${c.id}')"><i class="fas fa-paper-plane"></i></button>`);
-    } else if (c.status === "sent" || c.status === "viewed") {
-      a.push(`<button class="icon-btn" title="Copy link" aria-label="Copy signing link" onclick="copyContractLinkById('${c.id}')"><i class="fas fa-link"></i></button>`);
-    }
-    if (c.status === "signed") {
-      a.push(`<button class="icon-btn" title="Download signed PDF" aria-label="Download signed PDF" onclick="downloadContractPDF('${c.id}')"><i class="fas fa-file-pdf"></i></button>`);
-      a.push(`<button class="icon-btn" title="Create invoice from this contract" aria-label="Create invoice" onclick="invoiceFromContract('${c.id}')"><i class="fas fa-file-invoice-dollar"></i></button>`);
-      a.push(`<button class="icon-btn" title="Email an invoice every month" aria-label="Bill by monthly email invoice" onclick="billContractMonthly('${c.id}')"><i class="fas fa-calendar-check"></i></button>`);
-    }
-    if (c.status !== "signed" && c.status !== "imported") a.push(`<button class="icon-btn" title="Cancel" aria-label="Cancel contract" onclick="cancelContract('${c.id}')"><i class="fas fa-ban"></i></button>`);
-    a.push(`<button class="icon-btn" title="Keep permanently" aria-label="Keep permanently" onclick="keepContractPermanently('${c.id}')"><i class="fas fa-bookmark"></i></button>`);
-    a.push(`<button class="icon-btn icon-btn-danger" title="Delete permanently" aria-label="Delete contract" onclick="deleteContract('${c.id}')"><i class="fas fa-trash"></i></button>`);
-    return `<tr>
-      <td><strong>${esc(c.client_name)}</strong>${c.is_test ? ' <span class="pill pill-test">TEST</span>' : ""}</td>
-      <td class="muted">${esc(c.contract_number || "—")}</td>
-      <td>${zar(c.billing_type === "recurring" ? c.recurring_amount : c.total_amount)}</td>
-      <td class="muted" style="font-size:.82rem">${billingLabel(c)}</td>
-      <td>${docStatusBadge(c.status)}${contractPaymentBadge(c)}${c.kept_permanently ? ' <span class="status-badge st-kept">Kept</span>' : ""}</td>
-      <td>${paystackBadge(c.payment_method)}</td>
-      <td class="muted">${esc(longDate(c.created_at))}</td>
-      <td style="text-align:right;white-space:nowrap">${a.join("")}</td>
-    </tr>`;
-  }).join("");
-}
-
 /* ---------- UI WIRING ---------- */
 const CF = (n) => document.querySelector(`#contractForm [name="${n}"]`);
 
@@ -126,8 +79,7 @@ function setupContractUI() {
   document.getElementById("closeContractModal")?.addEventListener("click", () => closeModal("contractModal"));
   document.getElementById("closeContractLink")?.addEventListener("click", () => closeModal("contractLinkModal"));
   document.getElementById("closeContractView")?.addEventListener("click", () => closeModal("contractViewModal"));
-  document.getElementById("contractSearch")?.addEventListener("input", renderContracts);
-  document.getElementById("contractStatusFilter")?.addEventListener("change", renderContracts);
+  document.getElementById("contractSearch")?.addEventListener("input", () => renderContracts());
   document.getElementById("contractForm")?.addEventListener("submit", (e) => saveContract(e, false));
   document.getElementById("contractSendBtn")?.addEventListener("click", (e) => saveContract(e, true));
   document.getElementById("copyContractLink")?.addEventListener("click", copyContractLinkFromInput);
@@ -153,12 +105,12 @@ function syncBillingUI() {
   const rec = document.getElementById("cBilling").value === "recurring";
   document.getElementById("cRecurringWrap").style.display = rec ? "" : "none";
   document.getElementById("cInstWrap").style.display = rec ? "none" : "";
-  document.getElementById("cTotalLabel").textContent = rec ? "Once-off set-up fee (R, optional)" : "Total amount (R)";
+  document.getElementById("cTotalLabel").textContent = rec ? "Set-up fee, paid once (R). Leave empty for none" : "Price for the whole job (R)";
   const inst = parseInt(document.getElementById("cInst").value, 10) || 1;
   const dep = parseFloat(document.getElementById("cDepAmt").value) || 0;
   document.getElementById("cFirstDueWrap").style.display = !rec && (inst > 1 || dep > 0) ? "" : "none";
   const lbl = document.getElementById("cFirstDueLabel");
-  if (lbl) lbl.textContent = dep > 0 ? "Deposit due date (on or before the start date)" : "First instalment due";
+  if (lbl) lbl.textContent = dep > 0 ? "When is the deposit due? (before you start)" : "When is the first payment due?";
   // A deposit can't fall due after the work starts.
   const fd = document.getElementById("cFirstDue"), sd = CF("start_date")?.value;
   if (fd) { if (dep > 0 && sd) fd.max = sd; else fd.removeAttribute("max"); }
@@ -262,7 +214,7 @@ async function openContractModal(id) {
   const form = document.getElementById("contractForm");
   form.reset();
   document.getElementById("contractFormError").style.display = "none";
-  document.getElementById("contractModalTitle").textContent = id ? "Edit Contract" : "New Contract";
+  document.getElementById("contractModalTitle").textContent = id ? "Change contract" : "New contract";
   const clients = await fillClientSelect("cClientSelect", id ? CONTRACTS.find(x => x.id === id)?.client_id : null);
   void clients;
 
@@ -309,8 +261,8 @@ async function saveContract(e, send) {
   const c = gatherContract();
   const existing = editingContractId ? CONTRACTS.find(x => x.id === editingContractId) : null;
 
-  if (!c.client_name) return showContractError("Client name is required.");
-  if (!c.service_description) return showContractError("Service description is required.");
+  if (!c.client_name) return showContractError("Type the client's name.");
+  if (!c.service_description) return showContractError("Describe the job in one or two sentences.");
   if (c.billing_type === "recurring") {
     if (!(c.recurring_amount > 0)) return showContractError("Enter the recurring amount (what this client pays each time).");
   } else if (!(c.total_amount > 0)) return showContractError("Enter the total amount.");
@@ -377,13 +329,13 @@ async function saveContract(e, send) {
     }
     closeModal("contractModal");
     await loadContracts();
-    if (planNote) toast("Contract saved." + planNote);
+    if (planNote) toast("Contract saved." + planNote); else if (!send) toast("Saved. Only you can see it until you send it.");
     if (send) await sendContract(rowId);
   } catch (err) {
     showContractError("Couldn't save contract: " + err.message);
   } finally {
     btn.disabled = false;
-    btn.innerHTML = send ? '<i class="fas fa-paper-plane"></i> Save &amp; Send' : '<i class="fas fa-save"></i> Save Draft';
+    btn.innerHTML = send ? "Save and send" : "Save for later";
   }
 }
 
@@ -405,12 +357,14 @@ function waNumber(phone) {
 }
 
 async function copyContractLinkById(id) {
-  const { data } = await supabase.from("contracts").select("token,client_name,client_phone").eq("id", id).maybeSingle();
+  const { data } = await supabase.from("contracts").select("token,client_name,client_phone,client_email,contract_number").eq("id", id).maybeSingle();
   if (!data) return;
   const url = pageUrl("contract-sign.html", { token: data.token });
   document.getElementById("contractLinkInput").value = url;
   const msg = `Hi ${data.client_name || ""}, please review and sign your agreement here: ${url}`;
   const num = waNumber(data.client_phone);
+  document.getElementById("contractLinkWho").textContent = `${data.client_name || "Your client"}${data.contract_number ? ", contract " + data.contract_number : ""}. They read it and sign on their phone.`;
+  document.getElementById("contractEmailLink").onclick = () => { closeModal("contractLinkModal"); composeMail({ to: data.client_email || "", subject: `Your agreement with L.C Digital Solution${data.contract_number ? " (" + data.contract_number + ")" : ""}`, body: `Hi ${data.client_name || ""},\n\nHere is our agreement. Please read it, and sign it on your phone or computer:\n${url}\n\nIf anything is unclear, reply to this email before you sign.\n\nThank you,\nLazarus\nL.C Digital Solution` }); };
   document.getElementById("contractWhatsappLink").href = `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
   openModal("contractLinkModal");
 }
@@ -421,7 +375,7 @@ function copyContractLinkFromInput() {
   const done = () => {
     const btn = document.getElementById("copyContractLink");
     const old = btn.innerHTML;
-    btn.innerHTML = '<i class="fas fa-check"></i> Copied';
+    btn.innerHTML = "Copied";
     setTimeout(() => (btn.innerHTML = old), 1600);
   };
   if (navigator.clipboard?.writeText) navigator.clipboard.writeText(input.value).then(done).catch(() => { document.execCommand("copy"); done(); });

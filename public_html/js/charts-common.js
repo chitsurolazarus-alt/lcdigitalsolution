@@ -37,11 +37,12 @@ function lcApplyDefaults() {
   if (!window.Chart || lcApplyDefaults.done) return;
   lcApplyDefaults.done = true;
   const C = Chart.defaults;
-  C.font.family = "'Inter', system-ui, sans-serif";
+  C.font.family = "Archivo, system-ui, sans-serif";
   C.font.size = 12;
   C.maintainAspectRatio = false;
   C.responsive = true;
   C.animation = LC_RM ? false : { duration: 750, easing: "easeOutQuart" };
+  C.animations = Object.assign({}, C.animations, { colors: false });   // a gradient can't be blended from a plain colour: it stopped every chart halfway
   C.plugins.legend.labels.usePointStyle = true;
   C.plugins.legend.labels.boxWidth = 8;
   C.plugins.legend.labels.boxHeight = 8;

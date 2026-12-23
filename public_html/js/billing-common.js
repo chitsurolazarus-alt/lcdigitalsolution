@@ -107,15 +107,15 @@ async function callFn(name, body) {
 
 function paystackBadge(method) {
   return method === "paystack"
-    ? '<span class="pill pill-on" title="Paystack payments are ON">Paystack ON</span>'
-    : '<span class="pill pill-off" title="EFT only">Paystack OFF</span>';
+    ? '<span class="pill pill-on" title="They pay by card with Paystack">Card</span>'
+    : '<span class="pill pill-off" title="They pay by EFT">EFT</span>';
 }
 
 function docStatusBadge(status) {
   const map = {
-    draft: ["st-draft", "Draft"], sent: ["st-sent", "Sent"], viewed: ["st-viewed", "Viewed"],
-    signed: ["st-signed", "Signed"], imported: ["st-viewed", "From Paystack"], paid: ["st-paid", "Paid"], partially_paid: ["st-partial", "Partially paid"],
-    overdue: ["st-overdue", "Overdue"], cancelled: ["st-cancelled", "Cancelled"],
+    draft: ["st-draft", "Draft"], sent: ["st-sent", "Sent"], viewed: ["st-viewed", "Opened"],
+    signed: ["st-signed", "Signed"], imported: ["st-viewed", "From Paystack"], paid: ["st-paid", "Paid"], partially_paid: ["st-partial", "Part paid"],
+    overdue: ["st-overdue", "Late"], cancelled: ["st-cancelled", "Cancelled"],
   };
   const [cls, label] = map[status] || ["st-draft", status || "—"];
   return `<span class="status-badge ${cls}">${esc(label)}</span>`;

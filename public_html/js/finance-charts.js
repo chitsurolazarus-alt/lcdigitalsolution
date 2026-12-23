@@ -20,7 +20,7 @@
 
   const STATUS = [
     ["draft", "Draft", "neutral"], ["sent", "Sent", "primary2"], ["partially_paid", "Part-paid", "amber"],
-    ["paid", "Paid", "good"], ["overdue", "Overdue", "bad"], ["cancelled", "Cancelled", "violet"],
+    ["paid", "Paid", "good"], ["overdue", "Late", "bad"], ["cancelled", "Cancelled", "violet"],
   ];
 
   /* ---------- the numbers ---------- */

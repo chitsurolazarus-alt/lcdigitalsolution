@@ -36,7 +36,7 @@
   /* ---- the list of chats ---- */
   const panel = () => $('[data-tab-panel="chat"]'), showing = () => panel() && panel().style.display !== "none" && !document.hidden;
   async function tick() {
-    clearTimeout(timer); try { L = await fn("chats"); } catch (e) { timer = setTimeout(tick, 30000); return; }
+    clearTimeout(timer); try { L = await fn("chats"); window.lcChats?.(L); } catch (e) { timer = setTimeout(tick, 30000); return; }
     const b = $("#chatBadge"); if (b) { b.hidden = !L.unread; b.textContent = L.unread; } document.title = (L.unread ? `(${L.unread}) ` : "") + "Admin Dashboard | L.C Digital Solution"; if (!L.unread && navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {});
     const now = new Map(L.chats.map((c) => [c.id, c.unread])); if (known && L.chats.some((c) => c.unread > (known.get(c.id) || 0) && !(c.id === CUR && showing()))) { ring(); const c = L.chats.find((x) => x.unread > (known.get(x.id) || 0)); toast(`${c.name}: ${c.text}`); } known = now;
     if (showing()) list(); if (CUR && showing()) await more(); timer = setTimeout(tick, document.hidden ? 30000 : showing() ? 3500 : 10000);

@@ -34,11 +34,11 @@ function invoiceBalance(inv) { return Math.max(0, r2((Number(inv.total) || 0) - 
 
 async function loadInvoices() {
   const tbody = document.getElementById("invoiceTableBody");
-  if (tbody) tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>Loading…</p></div></td></tr>`;
+  if (tbody) tbody.innerHTML = `<p class="sorry">Loading...</p>`;
   const { data, error } = await supabase.from("invoices").select("*").order("created_at", { ascending: false });
   if (error) {
     console.error(error);
-    if (tbody) tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="fas fa-triangle-exclamation"></i><p>Couldn't load invoices.</p></div></td></tr>`;
+    if (tbody) tbody.innerHTML = `<p class="sorry">Your invoices could not load. Check your internet, then open this page again.</p>`;
     return;
   }
   INVOICES = data || [];
@@ -50,50 +50,6 @@ async function loadInvoices() {
   });
   renderInvoices();
   updateFinanceKPIs();
-}
-
-function renderInvoices() {
-  const tbody = document.getElementById("invoiceTableBody");
-  if (!tbody) return;
-  const q = (document.getElementById("invoiceSearch")?.value || "").toLowerCase().trim();
-  const f = document.getElementById("invoiceStatusFilter")?.value || "";
-  const rows = INVOICES.filter(inv => {
-    const matchQ = !q || (inv.client_name || "").toLowerCase().includes(q) || (inv.invoice_number || "").toLowerCase().includes(q);
-    const matchF = !f || effectiveInvoiceStatus(inv) === f;
-    return matchQ && matchF;
-  });
-  if (!INVOICES.length) {
-    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="fas fa-file-invoice"></i><p>No invoices yet — create your first one.</p></div></td></tr>`;
-    return;
-  }
-  if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="fas fa-search"></i><p>No invoices match your filter.</p></div></td></tr>`;
-    return;
-  }
-  tbody.innerHTML = rows.map(inv => {
-    const st = effectiveInvoiceStatus(inv);
-    const open = st !== "paid" && st !== "cancelled";
-    return `
-    <tr>
-      <td><strong>${esc(inv.invoice_number)}</strong>${inv.is_test ? ' <span class="pill pill-test">TEST</span>' : ""}</td>
-      <td>${esc(inv.client_name)}${inv.client_company ? `<br><span class="muted" style="font-size:.78rem">${esc(inv.client_company)}</span>` : ""}</td>
-      <td>${zar(inv.total)}</td>
-      <td>${zar(invoiceBalance(inv))}${open && invoiceDue(inv).isDeposit ? `<br><span class="muted" style="font-size:.78rem">Deposit ${zar(invoiceDue(inv).now)} due</span>` : ""}</td>
-      <td>${docStatusBadge(st)}</td>
-      <td>${paystackBadge(inv.payment_method)}</td>
-      <td class="muted">${esc(longDate(inv.issue_date))}${inv.emailed_at ? `<span class="inv-emailed"><i class="fas fa-envelope"></i> Emailed ${esc(longDate(inv.emailed_at))}</span>` : inv.last_email_error ? `<span class="ri-err">Email failed</span>` : ""}</td>
-      <td style="text-align:right;white-space:nowrap">
-        <button class="icon-btn" title="View" aria-label="View invoice" onclick="viewInvoice('${inv.id}')"><i class="fas fa-eye"></i></button>
-        ${st !== "cancelled" ? `<button class="icon-btn" title="Email to client" aria-label="Email invoice to client" onclick="emailInvoice('${inv.id}')"><i class="fas fa-paper-plane"></i></button>` : ""}
-        <button class="icon-btn" title="Edit" aria-label="Edit invoice" onclick="openInvoiceModal('${inv.id}')"><i class="fas fa-pen"></i></button>
-        <button class="icon-btn" title="Download PDF" aria-label="Download PDF" onclick="downloadInvoicePDF('${inv.id}')"><i class="fas fa-file-pdf"></i></button>
-        <button class="icon-btn" title="Copy client link" aria-label="Copy client link" onclick="copyInvoiceLink('${inv.id}')"><i class="fas fa-link"></i></button>
-        ${open ? `<button class="icon-btn" title="Record a payment" aria-label="Record payment" onclick="openPaymentModal('${inv.id}')"><i class="fas fa-coins"></i></button>` : ""}
-        ${open ? `<button class="icon-btn" title="Mark as Paid" aria-label="Mark as paid" onclick="markInvoicePaid('${inv.id}')"><i class="fas fa-check"></i></button>` : ""}
-        <button class="icon-btn icon-btn-danger" title="Delete" aria-label="Delete invoice" onclick="deleteInvoice('${inv.id}')"><i class="fas fa-trash"></i></button>
-      </td>
-    </tr>`;
-  }).join("");
 }
 
 function updateFinanceKPIs() {
@@ -121,8 +77,7 @@ function setupInvoiceUI() {
   document.getElementById("closeInvoiceModal")?.addEventListener("click", () => closeModal("invoiceModal"));
   document.getElementById("closeInvoiceView")?.addEventListener("click", () => closeModal("invoiceViewModal"));
   document.getElementById("closePaymentModal")?.addEventListener("click", () => closeModal("paymentModal"));
-  document.getElementById("invoiceSearch")?.addEventListener("input", renderInvoices);
-  document.getElementById("invoiceStatusFilter")?.addEventListener("change", renderInvoices);
+  document.getElementById("invoiceSearch")?.addEventListener("input", () => renderInvoices());
   document.getElementById("invoiceForm")?.addEventListener("submit", saveInvoice);
   document.getElementById("paymentForm")?.addEventListener("submit", savePayment);
   ["invVatPercent", "invDiscount", "invDiscountType", "invDeposit"].forEach(id =>
@@ -237,7 +192,7 @@ async function openInvoiceModal(id) {
   document.getElementById("invDeposit").value = 0;
   form.issue_date.value = isoToday();
   form.payment_method.value = "eft";
-  document.getElementById("invoiceModalTitle").textContent = id ? "Edit Invoice" : "New Invoice";
+  document.getElementById("invoiceModalTitle").textContent = id ? "Change invoice " + (INVOICES.find(x => x.id === id)?.invoice_number || "") : "New invoice";
   await fillClientSelect("invClientSelect", id ? INVOICES.find(x => x.id === id)?.client_id : null);
 
   if (id) {
@@ -260,6 +215,7 @@ async function openInvoiceModal(id) {
     for (const it of (inv.items || [])) await addInvoiceItemRow(it);
   } else {
     form.status.value = "sent";
+    form.due_date.value = new Date(Date.parse(isoToday() + "T12:00:00Z") + 7 * 864e5).toISOString().slice(0, 10);
     await addInvoiceItemRow();
   }
   recalculateInvoiceTotals();
@@ -306,7 +262,7 @@ async function saveInvoice(e) {
   e.preventDefault();
   const form = e.target;
   const errEl = document.getElementById("invoiceFormError"); if (errEl) errEl.style.display = "none";
-  if (!form.client_name.value.trim()) return showInvoiceError("Client name is required.");
+  if (!form.client_name.value.trim()) return showInvoiceError("Type the client's name.");
 
   const items = [];
   document.querySelectorAll("#invoiceItems .inv-item").forEach(row => {
@@ -318,7 +274,7 @@ async function saveInvoice(e) {
     });
   });
   if (!items.length || items.every(it => !it.description && it.quantity === 0 && it.unit_price === 0)) {
-    return showInvoiceError("Add at least one line item with a description.");
+    return showInvoiceError("Write what they are paying for, and the price.");
   }
   const { subtotal, vatPct, vat, discount, total } = recalculateInvoiceTotals();
   const deposit = r2(parseFloat(document.getElementById("invDeposit").value) || 0);
@@ -378,10 +334,12 @@ async function saveInvoice(e) {
     closeModal("invoiceModal");
     await loadInvoices();
     if (typeof loadClients === "function") loadClients();
+    const fresh = INVOICES.find(x => x.id === saved.id);
+    if (!isEdit && fresh && fresh.status !== "paid" && fresh.status !== "cancelled") lcSendInvoice(fresh, true); else toast("Saved.");
   } catch (err) {
     showInvoiceError("Couldn't save invoice: " + err.message);
   } finally {
-    btn.disabled = false; btn.innerHTML = "Save Invoice";
+    btn.disabled = false; btn.innerHTML = "Save invoice";
   }
 }
 
@@ -414,6 +372,7 @@ async function recordPayment(inv, amount, { method = "eft", reference = null, pa
   if (invoiceDue(inv).isDeposit && !invoiceDue({ ...inv, amount_paid: newPaid }).isDeposit && upd.status !== "paid") upd.due_date = balanceDue || null;
   const { error: e2 } = await supabase.from("invoices").update(upd).eq("id", inv.id);
   if (e2) throw e2;
+  if (inv.contract_id && typeof loadContracts === "function") loadContracts();   // its card shows what is paid
   return receipt;
 }
 
@@ -459,7 +418,7 @@ function invoiceLink(inv) { return pageUrl("invoice.html", { token: inv.token })
 async function copyInvoiceLink(id) {
   const inv = INVOICES.find(x => x.id === id);
   if (!inv) return;
-  if (inv.status === "draft") toast("Note: draft invoices can't be opened by clients until you mark them Sent.");
+  if (inv.status === "draft") toast("This invoice is still a draft, so the client can't open the link yet.");
   const url = invoiceLink(inv);
   try { await navigator.clipboard.writeText(url); toast("Client link copied."); }
   catch (e) { prompt("Copy this link:", url); }
@@ -525,10 +484,16 @@ async function invoiceFromContract(contractId) {
   const settings = await getBusinessSettings();
   const recurring = c.billing_type === "recurring";
   let amount, desc;
-  if (Number(c.deposit_amount) > 0) { amount = Number(c.deposit_amount); desc = `Deposit — ${c.service_description || "services"}`; }
+  // what this contract has been invoiced for already, so the second invoice asks for the rest and not the deposit again
+  const before = recurring ? 0 : r2(INVOICES.filter(i => i.contract_id === c.id && i.status !== "cancelled").reduce((s, i) => s + Number(i.total) - Number(i.vat_amount || 0), 0));
+  if (before > 0) {
+    amount = r2(Number(c.total_amount) - before); desc = `Balance: ${c.service_description || "services"}`;
+    if (amount <= 0) { alert(`Everything on this contract (${zar(c.total_amount)}) is already on an invoice.`); return; }
+  }
+  else if (Number(c.deposit_amount) > 0) { amount = Number(c.deposit_amount); desc = `Deposit: ${c.service_description || "services"}`; }
   else if (recurring) { amount = Number(c.recurring_amount) || 0; desc = `${c.service_description || "Subscription"} (first ${INTERVAL_WORD[c.billing_interval] || "month"})`; }
   else { amount = Number(c.total_amount) || 0; desc = c.service_description || "Services"; }
-  if (!confirm(`Create an invoice for ${zar(amount)} (${desc}) for ${c.client_name}?\nIt will use the contract's payment method: ${c.payment_method === "paystack" ? "Paystack" : "EFT"}.`)) return;
+  if (!confirm(`Create an invoice for ${zar(amount)} (${desc}) for ${c.client_name}?\nThey pay by ${c.payment_method === "paystack" ? "card (Paystack)" : "EFT"}.`)) return;
   try {
     const clientId = c.client_id || await ensureClient({ name: c.client_name, email: c.client_email, phone: c.client_phone, company: c.client_company, address: c.client_address, id_no: c.client_id_no });
     const due = new Date(); due.setDate(due.getDate() + 7);
@@ -547,8 +512,8 @@ async function invoiceFromContract(contractId) {
     }).select("*").single();
     if (e2) throw e2;
     await loadInvoices();
-    toast(`Invoice ${inv.invoice_number} created. You can change its payment method by editing it.`);
     document.querySelector('[data-tab-target="invoices"]')?.click();
+    lcSendInvoice(INVOICES.find(x => x.id === inv.id) || inv, true);
   } catch (ex) { alert("Couldn't create the invoice: " + ex.message); }
 }
 

@@ -13,20 +13,21 @@
 <meta name="apple-mobile-web-app-title" content="L.C Admin">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#0066ff">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="css/style.css?v=20261217">
-<link rel="stylesheet" href="css/studio.css?v=2027c">
-<script>(function(){try{var t=localStorage.getItem('lc-theme');if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}document.documentElement.setAttribute('data-theme',t)}catch(e){document.documentElement.setAttribute('data-theme','dark')}})();</script>
+<link rel="stylesheet" href="css/studio.css?v=2027d">
+<link rel="stylesheet" href="css/admin27.css?v=2027d">
+<script>(function(){var l='a';try{l=localStorage.getItem('lc-look')||'a'}catch(e){}if(!/^[abc]$/.test(l))l='a';var r=document.documentElement;r.dataset.look=l;r.dataset.theme=l==='a'?'dark':'light'})();</script>
 </head>
 <body>
 
 <div class="dash-shell" id="dashShell">
   <div class="dash-overlay" id="dashOverlay"></div>
-  <aside class="dash-sidebar">
+  <nav class="side27" id="side27" aria-label="Menu"></nav>
+  <aside class="dash-sidebar" hidden>
     <a href="index.html" class="nav-brand"><img src="img/mark.png" alt="" style="height:36px;width:auto">L.C Digital</a>
     <nav class="dash-nav">
+      <a href="#all" data-tab-target="all">All</a><a href="#money" data-tab-target="money">Money</a>
       <a href="#overview" data-tab-target="overview" class="active"><i class="fas fa-gauge"></i> Today</a>
       <details open><summary>Customers</summary>
       <a href="#chat" data-tab-target="chat"><i class="fas fa-comments"></i> Live chat <span class="nav-badge red" id="chatBadge" hidden>0</span></a>
@@ -74,47 +75,33 @@
   </aside>
 
   <main class="dash-main" id="dashboardContent">
-    <div class="dash-topbar">
-      <div style="display:flex;align-items:center;gap:14px">
-        <button id="dashMenuBtn" class="dash-menu-btn" aria-label="Open menu"><i class="fas fa-bars"></i></button>
-        <div>
-          <h2 style="font-size:1.25rem">L.C Digital Solution</h2>
-          <p style="color:var(--text-lo);font-size:.9rem" id="adminEmail">Loading...</p>
-        </div>
-      </div>
-      <button id="themeToggleBtn" class="theme-btn" style="width:38px;height:38px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;background:transparent;color:var(--text-hi);"></button>
-    </div>
-
-    <div class="billing-banner" id="billingBanner" role="alert" aria-live="polite"></div>
+    <header class="top27" id="top27"></header>
 
     <!-- OVERVIEW -->
     <section data-tab-panel="overview">
-      <div class="day27"><div><h2 id="todayHead">Good day, Lazarus</h2><div class="acts"><button class="btn w27 btn-sm" onclick="openInvoiceModal(null)">New invoice</button><button class="btn w27 btn-sm" onclick="composeMail()">New email</button><button class="btn w27 btn-sm" onclick="goTab('write')">Write with AI</button><button class="btn w27 btn-sm" onclick="goTab('leads')">See my leads</button></div></div><dl><div><dt>Money in this month</dt><dd id="mIn">R0.00</dd></div><div><dt>Expenses</dt><dd id="mOut">R0.00</dd></div><div><dt>Profit</dt><dd id="mProfit">R0.00</dd></div></dl></div>
+      <div class="now27">
+        <section class="vis27" aria-label="Visitors on your website">
+          <video id="visFilm" muted loop playsinline preload="none" poster="video/city.jpg" aria-hidden="true"></video>
+          <div class="hey27"><img src="img/mark.png" alt=""><b id="hey27">Good day, Lazarus</b><button type="button" class="paint" data-looks aria-label="Change design">Design</button></div>
+          <div class="big27"><div><div class="num" id="visN">&ndash;</div><p id="visT">visitors on your website</p></div><div class="seg27" role="group" aria-label="Days"><button type="button" data-days="7" aria-pressed="true">7 days</button><button type="button" data-days="30" aria-pressed="false">30 days</button></div></div>
+          <div id="visChart"></div><div class="ax27" id="visAx"></div>
+        </section>
+        <div class="mon27" id="mon27"></div>
+      </div>
+      <div class="billing-banner" id="billingBanner" role="alert" aria-live="polite"></div>
       <div class="it bell27" data-bell="mini" hidden></div>
-      <div class="list" id="todayList" style="margin-bottom:26px"></div>
-      <div class="kpi-grid">
-        <div class="kpi-card"><div class="kpi-num" id="kpiProjects">0</div><div class="kpi-label">Total Projects</div></div>
-        <div class="kpi-card"><div class="kpi-num" id="kpiReviews">0</div><div class="kpi-label">Published Reviews</div></div>
-        <div class="kpi-card"><div class="kpi-num" id="kpiPendingReviews">0</div><div class="kpi-label">Reviews Pending</div></div>
-        <div class="kpi-card"><div class="kpi-num" id="kpiMessages">0</div><div class="kpi-label">Unread Enquiries</div></div>
-        <div class="kpi-card"><div class="kpi-num" id="kpiDesignQuotes">0</div><div class="kpi-label">New design quotes</div></div>
-      </div>
-      <!-- money cards + charts: generated by js/finance-charts.js -->
-      <div data-fin="ov" data-fin-cards="1" style="margin-bottom:26px"></div>
-      <div class="dash-panel">
-        <div class="dash-panel-head">
-          <h3 style="font-size:1rem">Quick Add</h3>
-        </div>
-        <div style="display:flex;gap:12px;flex-wrap:wrap">
-          <button class="btn btn-primary btn-sm" onclick="openPortfolioModal(null)"><i class="fas fa-plus"></i> Add Project</button>
-          <button class="btn btn-ghost btn-sm" onclick="openReviewModal(null)"><i class="fas fa-plus"></i> Add Review</button>
-        </div>
-      </div>
-      <div class="dash-panel">
-        <div class="dash-panel-head"><h3 style="font-size:1rem">Recent Activity</h3></div>
-        <div id="activityFeed"><p style="color:var(--text-lo);font-size:.9rem">Loading...</p></div>
-      </div>
+      <div class="cols27"><div><div class="sec27"><h2>Who owes you</h2><button type="button" data-go="invoices">See all invoices</button></div><div class="grp27" id="oweList"></div></div>
+        <div><div class="sec27"><h2 id="todayHead">To do today</h2><button type="button" data-go="reminders">Add a reminder</button></div><div class="list grp27" id="todayList"></div>
+        <div class="sec27"><h2>Live chats</h2><button type="button" data-go="chat">See all chats</button></div><div class="grp27" id="todayChats"></div></div></div>
+      <div class="sec27 mine27"><h2>Your tools</h2><button type="button" data-go="all">See everything</button></div><div class="icons27" id="mine27"></div>
     </section>
+    <section data-tab-panel="money" style="display:none">
+      <h2 class="ph27" style="margin-bottom:14px">Money</h2><div class="mon27 all" id="mon27b"></div>
+      <div class="sec27"><h2>Who owes you</h2><button type="button" data-go="invoices">See all invoices</button></div><div class="grp27" id="oweList2"></div>
+      <div class="sec27"><h2>Money tools</h2></div><div class="icons27" id="moneyTools"></div>
+      <div class="sec27"><h2>Your money in pictures</h2></div><div data-fin="ov"></div>
+    </section>
+    <section data-tab-panel="all" style="display:none"><div id="all27"></div></section>
 
     <!-- PORTFOLIO -->
     <section data-tab-panel="portfolio" style="display:none">
@@ -151,7 +138,7 @@
     <!-- MESSAGES -->
     <section data-tab-panel="messages" style="display:none">
       <div class="dash-panel">
-        <div class="dash-panel-head"><h3 style="font-size:1rem">Contact Enquiries</h3></div>
+        <div class="dash-panel-head"><h3 style="font-size:1rem">Enquiries</h3></div>
         <div style="overflow-x:auto">
           <table class="data-table">
             <thead><tr><th>From</th><th>Service</th><th>Message</th><th>Received</th><th>Actions</th></tr></thead>
@@ -208,28 +195,11 @@
     <!-- INVOICES -->
     <section data-tab-panel="invoices" style="display:none">
       <div class="dash-panel">
-        <div class="dash-panel-head">
-          <h3 style="font-size:1rem">Invoices</h3>
-          <button class="btn btn-primary btn-sm" id="addInvoiceBtn"><i class="fas fa-plus"></i> New Invoice</button>
-        </div>
-        <div class="table-toolbar">
-          <input type="search" id="invoiceSearch" class="table-search" placeholder="Search client name…" aria-label="Search client name">
-          <select id="invoiceStatusFilter" class="table-filter" aria-label="Filter by status">
-            <option value="">All statuses</option>
-            <option value="draft">Draft</option>
-            <option value="sent">Sent</option>
-            <option value="partially_paid">Partially paid</option>
-            <option value="paid">Paid</option>
-            <option value="overdue">Overdue</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
-        </div>
-        <div class="table-scroll">
-          <table class="data-table" id="invoiceTable">
-            <thead><tr><th>Invoice #</th><th>Client</th><th>Total</th><th>Balance</th><th>Status</th><th>Paystack</th><th>Issued</th><th style="text-align:right">Actions</th></tr></thead>
-            <tbody id="invoiceTableBody"><tr><td colspan="8"><div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>Loading…</p></div></td></tr></tbody>
-          </table>
-        </div>
+        <div class="dash-panel-head"><h3>Invoices</h3><button class="btn btn-primary btn-sm" id="addInvoiceBtn">New invoice</button></div>
+        <p class="say27" id="invoiceSay"></p>
+        <div class="flt27" id="invoiceFilters" role="group" aria-label="Show"></div>
+        <input type="search" id="invoiceSearch" class="table-search find" placeholder="Search a name or number" aria-label="Search invoices">
+        <div class="docs27" id="invoiceTableBody"></div>
       </div>
     </section>
 
@@ -277,28 +247,11 @@
     <!-- CONTRACTS -->
     <section data-tab-panel="contracts" style="display:none">
       <div class="dash-panel">
-        <div class="dash-panel-head">
-          <h3 style="font-size:1rem">Contracts</h3>
-          <button class="btn btn-primary btn-sm" id="addContractBtn"><i class="fas fa-plus"></i> New Contract</button>
-        </div>
-        <div class="table-toolbar">
-          <input type="search" id="contractSearch" class="table-search" placeholder="Search client name…" aria-label="Search client name">
-          <select id="contractStatusFilter" class="table-filter" aria-label="Filter by status">
-            <option value="">All statuses</option>
-            <option value="draft">Draft</option>
-            <option value="sent">Sent</option>
-            <option value="viewed">Viewed</option>
-            <option value="signed">Signed</option>
-            <option value="imported">From Paystack</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
-        </div>
-        <div class="table-scroll">
-          <table class="data-table" id="contractTable">
-            <thead><tr><th>Client</th><th>Number</th><th>Amount</th><th>Billing</th><th>Status</th><th>Paystack</th><th>Created</th><th style="text-align:right">Actions</th></tr></thead>
-            <tbody id="contractTableBody"><tr><td colspan="8"><div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>Loading…</p></div></td></tr></tbody>
-          </table>
-        </div>
+        <div class="dash-panel-head"><h3>Contracts</h3><button class="btn btn-primary btn-sm" id="addContractBtn">New contract</button></div>
+        <p class="say27" id="contractSay"></p>
+        <div class="flt27" id="contractFilters" role="group" aria-label="Show"></div>
+        <input type="search" id="contractSearch" class="table-search find" placeholder="Search a name or number" aria-label="Search contracts">
+        <div class="docs27" id="contractTableBody"></div>
       </div>
     </section>
     <!-- CLIENTS -->
@@ -330,7 +283,7 @@
       <div data-fin="bl" data-fin-cards="1" style="margin-bottom:26px"></div>
       <div class="dash-panel">
         <div class="dash-panel-head">
-          <h3 style="font-size:1rem">Billing</h3>
+          <h3>Who paid</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn btn-ghost btn-sm" id="billingRefreshBtn"><i class="fas fa-rotate"></i> Refresh</button>
             <button class="btn btn-ghost btn-sm" id="billingTestEmailBtn"><i class="fas fa-envelope"></i> Send test alert email</button>
@@ -362,7 +315,7 @@
     <section data-tab-panel="payments" style="display:none">
       <div class="dash-panel">
         <div class="dash-panel-head">
-          <h3 style="font-size:1rem">Payments &amp; retries</h3>
+          <h3 style="font-size:1rem">Card payments</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn btn-ghost btn-sm" id="payRefreshBtn"><i class="fas fa-rotate"></i> Refresh</button>
             <button class="btn btn-primary btn-sm" id="payImportBtn"><i class="fas fa-cloud-arrow-down"></i> Import from Paystack</button>
@@ -413,7 +366,7 @@
     <section data-tab-panel="analytics" style="display:none">
       <div class="dash-panel">
         <div class="dash-panel-head">
-          <h3 style="font-size:1rem">Site Analytics</h3>
+          <h3 style="font-size:1rem">Visitors</h3>
           <div class="an-controls">
             <select id="anSite" class="table-filter" aria-label="Choose a website"></select>
             <div class="seg" id="anRange" role="group" aria-label="Date range">
@@ -443,7 +396,7 @@
     <section data-tab-panel="health" style="display:none">
       <div class="dash-panel">
         <div class="dash-panel-head">
-          <h3 style="font-size:1rem">Site Health Check</h3>
+          <h3 style="font-size:1rem">Website check</h3>
           <span id="hcKeyNote"></span>
         </div>
         <p class="form-note" style="margin:-6px 0 14px">Paste any website address and press Scan. No code access needed. Only public pages are checked, robots.txt is respected, and scans are limited to 15 per hour.</p>
@@ -487,7 +440,7 @@
     <section data-tab-panel="sites" style="display:none">
       <div class="dash-panel">
         <div class="dash-panel-head">
-          <h3 style="font-size:1rem">Sites</h3>
+          <h3>Websites</h3>
           <button class="btn btn-primary btn-sm" id="addSiteBtn"><i class="fas fa-plus"></i> Add site</button>
         </div>
         <p class="form-note" style="margin:-6px 0 12px">Each site gets its own ID. Press <strong>Copy snippet</strong> and paste it just before <code>&lt;/body&gt;</code> on that website.</p>
@@ -636,7 +589,7 @@
 <!-- DESIGN SERVICE MODAL -->
 <div class="modal-overlay" id="gdServiceModal">
   <div class="modal-box">
-    <button class="modal-close" id="closeGdServiceModal" aria-label="Close"><i class="fas fa-times"></i></button>
+    <button class="modal-close" id="closeGdServiceModal" aria-label="Close">&times;</button>
     <h3 id="gdServiceModalTitle" style="margin-bottom:22px">Add Design Service</h3>
     <form id="gdServiceForm" novalidate>
       <div class="form-row">
@@ -676,7 +629,7 @@
 <!-- DESIGN QUOTE REQUEST MODAL -->
 <div class="modal-overlay" id="gdQuoteModal">
   <div class="modal-box modal-wide">
-    <button class="modal-close" id="closeGdQuoteModal" aria-label="Close"><i class="fas fa-times"></i></button>
+    <button class="modal-close" id="closeGdQuoteModal" aria-label="Close">&times;</button>
     <div id="gdQuoteBody"></div>
   </div>
 </div>
@@ -684,7 +637,7 @@
 <!-- PORTFOLIO MODAL -->
 <div class="modal-overlay" id="portfolioModal">
   <div class="modal-box">
-    <button class="modal-close" id="closePortfolioModal"><i class="fas fa-times"></i></button>
+    <button class="modal-close" id="closePortfolioModal">&times;</button>
     <h3 id="portfolioModalTitle" style="margin-bottom:22px">Add Project</h3>
     <form id="portfolioForm">
       <div class="form-field"><label>Project Title</label><input type="text" name="title" required></div>
@@ -727,7 +680,7 @@
 <!-- REVIEW MODAL -->
 <div class="modal-overlay" id="reviewModal">
   <div class="modal-box">
-    <button class="modal-close" id="closeReviewModal"><i class="fas fa-times"></i></button>
+    <button class="modal-close" id="closeReviewModal">&times;</button>
     <h3 id="reviewModalTitle" style="margin-bottom:22px">Add Review</h3>
     <form id="reviewForm">
       <div class="form-row">
@@ -760,70 +713,58 @@
 <!-- INVOICE MODAL -->
 <div class="modal-overlay" id="invoiceModal">
   <div class="modal-box modal-wide">
-    <button class="modal-close" id="closeInvoiceModal" aria-label="Close"><i class="fas fa-times"></i></button>
+    <button class="modal-close" id="closeInvoiceModal" aria-label="Close">&times;</button>
     <h3 id="invoiceModalTitle" style="margin-bottom:16px">New Invoice</h3>
     <form id="invoiceForm" novalidate>
-      <div class="form-field"><label>Existing client <span class="muted" style="font-weight:400">(optional — fills the details below)</span></label>
-        <select id="invClientSelect"><option value="">— Type a new client below —</option></select></div>
+      <h4 class="q27">Who is it for?</h4>
+      <div class="form-field"><label>Pick a saved client, or type a new one below</label>
+        <select id="invClientSelect"><option value="">New client</option></select></div>
       <div class="form-row">
-        <div class="form-field"><label>Client Name *</label><input type="text" name="client_name" required></div>
-        <div class="form-field"><label>Client Email</label><input type="email" name="client_email"></div>
+        <div class="form-field"><label>Name *</label><input type="text" name="client_name" required></div>
+        <div class="form-field"><label>Email (needed to email the invoice)</label><input type="email" name="client_email"></div>
       </div>
       <div class="form-row">
-        <div class="form-field"><label>Client Phone</label><input type="text" name="client_phone"></div>
-        <div class="form-field"><label>Client Company</label><input type="text" name="client_company"></div>
-      </div>
-      <div class="form-field"><label>Client Address</label><textarea name="client_address" style="min-height:64px"></textarea></div>
-      <div class="form-row">
-        <div class="form-field"><label>Issue Date *</label><input type="date" name="issue_date" required></div>
-        <div class="form-field"><label>Due Date</label><input type="date" name="due_date"></div>
+        <div class="form-field"><label>Phone (needed for WhatsApp)</label><input type="text" name="client_phone"></div>
+        <div class="form-field"><label>Business name</label><input type="text" name="client_company"></div>
       </div>
 
-      <div class="form-field">
-        <label>Payment method <span class="muted" style="font-weight:400">(you decide — the client never chooses)</span></label>
-        <select name="payment_method" id="invPaymentMethod">
-          <option value="eft" selected>EFT — show my banking details only</option>
-          <option value="paystack">Paystack — show a “Pay now with Paystack” button</option>
-        </select>
-      </div>
-
-      <h4 style="margin:8px 0 10px;font-size:.95rem">Line Items</h4>
+      <h4 class="q27">What are they paying for?</h4>
       <div id="invoiceItems" class="inv-items"></div>
-      <button type="button" class="btn btn-ghost btn-sm" id="addInvoiceItemBtn"><i class="fas fa-plus"></i> Add Line Item</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="addInvoiceItemBtn">Add another line</button>
+
+      <h4 class="q27">When and how must they pay?</h4>
+      <div class="form-row">
+        <div class="form-field"><label>Pay before</label><input type="date" name="due_date"><div class="quick27"><button type="button" data-due="0">Today</button><button type="button" data-due="7">In 7 days</button><button type="button" data-due="14">In 14 days</button><button type="button" data-due="30">In 30 days</button></div></div>
+        <div class="form-field"><label>How do they pay?</label>
+          <select name="payment_method" id="invPaymentMethod"><option value="eft" selected>EFT: the invoice shows your bank details</option><option value="paystack">Card: the invoice shows a Pay now button (Paystack)</option></select></div>
+      </div>
+      <div class="form-field"><label>Deposit they must pay first (R)</label>
+        <div style="display:flex;gap:8px"><input type="number" id="invDeposit" value="0" min="0" step="0.01"><button type="button" class="btn btn-ghost btn-sm" id="invDepositHalf">Half</button></div><p class="form-note">Leave it at 0 if they pay everything at once.</p></div>
+
+      <details class="more27"><summary>More: discount, address, notes, dates</summary>
+        <div class="form-field"><label>Discount</label><div style="display:flex;gap:8px"><input type="number" id="invDiscount" value="0" min="0" step="0.01" aria-label="Discount amount"><select id="invDiscountType" aria-label="Discount type" style="max-width:84px"><option value="amount">R</option><option value="percent">%</option></select></div></div>
+        <div class="form-field" id="invVatWrap" style="display:none"><label>VAT %</label><input type="number" id="invVatPercent" value="15" min="0" max="100" step="0.01"></div>
+        <div class="form-field"><label>Client's address</label><textarea name="client_address" style="min-height:64px"></textarea></div>
+        <div class="form-field"><label>Note to the client</label><textarea name="notes" style="min-height:64px"></textarea></div>
+        <div class="form-field"><label>Payment terms (empty: the terms in your Settings)</label><input type="text" name="payment_terms"></div>
+        <div class="form-row"><div class="form-field"><label>Invoice date *</label><input type="date" name="issue_date" required></div>
+        <div class="form-field"><label>Status</label>
+          <select name="status"><option value="draft">Draft: the client can't open it yet</option><option value="sent" selected>Ready: the client can open it</option><option value="partially_paid">Part paid</option><option value="paid">Paid</option><option value="overdue">Late</option><option value="cancelled">Cancelled</option></select><p class="form-note">You can leave this. It changes by itself when money comes in or the date passes.</p></div></div>
+      </details>
 
       <div class="invoice-totals">
-        <div class="form-row" style="align-items:flex-end;margin-bottom:8px">
-          <div class="form-field" style="margin-bottom:0"><label>Discount</label>
-            <div style="display:flex;gap:8px"><input type="number" id="invDiscount" value="0" min="0" step="0.01" aria-label="Discount amount">
-            <select id="invDiscountType" aria-label="Discount type" style="max-width:84px"><option value="amount">R</option><option value="percent">%</option></select></div></div>
-          <div class="form-field" style="margin-bottom:0"><label>Deposit requested (R) <span class="muted" style="font-weight:400">(0 = none)</span></label>
-            <div style="display:flex;gap:8px"><input type="number" id="invDeposit" value="0" min="0" step="0.01"><button type="button" class="btn btn-ghost btn-sm" id="invDepositHalf" title="Set the deposit to half of the total">50%</button></div></div>
-        </div>
-        <div class="form-field" id="invVatWrap" style="display:none"><label>VAT %</label><input type="number" id="invVatPercent" value="15" min="0" max="100" step="0.01"></div>
         <div class="tot-row"><span>Subtotal</span><span id="invSubtotal">R 0.00</span></div>
-        <div class="tot-row" id="invDiscountRow"><span>Discount</span><span id="invDiscountLabel">−R 0.00</span></div>
+        <div class="tot-row" id="invDiscountRow"><span>Discount</span><span id="invDiscountLabel">R 0.00</span></div>
         <div class="tot-row" id="invVatRow" style="display:none"><span>VAT (<span id="invVatPctLabel">15</span>%)</span><span id="invVatAmount">R 0.00</span></div>
         <div class="tot-row tot-grand"><span>Total</span><span id="invTotal">R 0.00</span></div>
-        <div class="tot-row"><span>Amount paid</span><span id="invPaidLabel">R 0.00</span></div>
-        <div class="tot-row"><strong>Balance due</strong><strong id="invBalance">R 0.00</strong></div>
+        <div class="tot-row"><span>Already paid</span><span id="invPaidLabel">R 0.00</span></div>
+        <div class="tot-row"><strong>Still to pay</strong><strong id="invBalance">R 0.00</strong></div>
         <div class="tot-row" id="invDepositRow" style="display:none"><strong>Deposit due now</strong><strong id="invDepositDue">R 0.00</strong></div>
         <div class="tot-row" id="invDepositLaterRow" style="display:none"><span>Balance after deposit</span><span id="invDepositLater">R 0.00</span></div>
       </div>
-
-      <div class="form-field" style="margin-top:14px"><label>Notes</label><textarea name="notes" style="min-height:64px"></textarea></div>
-      <div class="form-field"><label>Payment terms <span class="muted" style="font-weight:400">(blank = your default from Settings)</span></label><input type="text" name="payment_terms"></div>
-      <div class="form-field"><label>Status</label>
-        <select name="status">
-          <option value="draft">Draft</option>
-          <option value="sent" selected>Sent</option>
-          <option value="partially_paid">Partially paid</option>
-          <option value="paid">Paid</option>
-          <option value="overdue">Overdue</option>
-          <option value="cancelled">Cancelled</option>
-        </select>
-      </div>
       <p class="form-error" id="invoiceFormError" style="display:none"></p>
-      <button type="submit" class="btn btn-primary btn-block">Save Invoice</button>
+      <button type="submit" class="btn btn-primary btn-block">Save invoice</button>
+      <p class="form-note" style="text-align:center">Nothing is sent yet. Next, you choose email or WhatsApp.</p>
     </form>
   </div>
 </div>
@@ -831,7 +772,7 @@
 <!-- INVOICE VIEW MODAL -->
 <div class="modal-overlay" id="invoiceViewModal">
   <div class="modal-box modal-wide">
-    <button class="modal-close" id="closeInvoiceView" aria-label="Close"><i class="fas fa-times"></i></button>
+    <button class="modal-close" id="closeInvoiceView" aria-label="Close">&times;</button>
     <div id="invoiceViewBody"></div>
   </div>
 </div>
@@ -839,50 +780,50 @@
 <!-- CONTRACT MODAL -->
 <div class="modal-overlay" id="contractModal">
   <div class="modal-box modal-wide">
-    <button class="modal-close" id="closeContractModal" aria-label="Close"><i class="fas fa-times"></i></button>
+    <button class="modal-close" id="closeContractModal" aria-label="Close">&times;</button>
     <h3 id="contractModalTitle" style="margin-bottom:16px">New Contract</h3>
     <form id="contractForm" novalidate>
-      <div class="form-field"><label>Contract type</label><select id="cType" name="service_type"></select></div>
+      <div class="form-field"><label>What kind of work is it?</label><select id="cType" name="service_type"></select></div>
 
-      <h4 class="cf-h">Client</h4>
-      <div class="form-field"><label>Existing client <span class="muted" style="font-weight:400">(optional)</span></label>
-        <select id="cClientSelect"><option value="">— New client —</option></select></div>
+      <h4 class="q27">Who is it for?</h4>
+      <div class="form-field"><label>Pick a saved client, or type a new one below</label>
+        <select id="cClientSelect"><option value="">New client</option></select></div>
       <div class="form-row">
         <div class="form-field"><label>Full name *</label><input type="text" name="client_name" required></div>
-        <div class="form-field"><label>Email <span class="muted" style="font-weight:400">(optional)</span></label><input type="email" name="client_email"></div>
+        <div class="form-field"><label>Email</label><input type="email" name="client_email"></div>
       </div>
       <div class="form-row">
-        <div class="form-field"><label>Phone <span class="muted" style="font-weight:400">(optional)</span></label><input type="text" name="client_phone"></div>
-        <div class="form-field"><label>Company <span class="muted" style="font-weight:400">(optional)</span></label><input type="text" name="client_company"></div>
+        <div class="form-field"><label>Phone</label><input type="text" name="client_phone"></div>
+        <div class="form-field"><label>Company</label><input type="text" name="client_company"></div>
       </div>
       <div class="form-row">
-        <div class="form-field"><label>ID / registration no. <span class="muted" style="font-weight:400">(optional)</span></label><input type="text" name="client_id_no"></div>
-        <div class="form-field"><label>Address <span class="muted" style="font-weight:400">(optional)</span></label><input type="text" name="client_address"></div>
+        <div class="form-field"><label>ID / registration no.</label><input type="text" name="client_id_no"></div>
+        <div class="form-field"><label>Address</label><input type="text" name="client_address"></div>
       </div>
-      <p class="form-note" style="margin-top:-4px">The client fills in their own email, phone, ID / registration number and address when they sign. Anything you type here is just a convenience and will be replaced by what they enter.</p>
+      <p class="form-note" style="margin-top:-4px">Only the name is needed. They fill in the rest themselves when they sign.</p>
 
-      <h4 class="cf-h">Work</h4>
-      <div class="form-field"><label>Service description *</label><textarea name="service_description" required style="min-height:64px"></textarea></div>
-      <div class="form-field"><label>Scope of work</label><textarea name="scope" style="min-height:64px"></textarea></div>
-      <div class="form-field"><label>Deliverables <span class="muted" style="font-weight:400">(one per line)</span></label><textarea name="deliverables" style="min-height:90px"></textarea></div>
+      <h4 class="q27">What will you do?</h4>
+      <div class="form-field"><label>The job in one or two sentences *</label><textarea name="service_description" required style="min-height:64px"></textarea></div>
+      <div class="form-field"><label>What is included, and what is not</label><textarea name="scope" style="min-height:64px"></textarea></div>
+      <div class="form-field"><label>What they get (one on each line)</label><textarea name="deliverables" style="min-height:90px"></textarea></div>
       <div class="form-row">
-        <div class="form-field"><label>Timeline</label><input type="text" name="timeline"></div>
-        <div class="form-field"><label>Revisions included</label><input type="number" name="revisions" min="0" step="1"></div>
+        <div class="form-field"><label>How long will it take?</label><input type="text" name="timeline"></div>
+        <div class="form-field"><label>How many rounds of changes?</label><input type="number" name="revisions" min="0" step="1"></div>
       </div>
-      <div class="form-field"><label>Start date</label><input type="date" name="start_date"></div>
+      <div class="form-field"><label>When do you start?</label><input type="date" name="start_date"></div>
 
-      <h4 class="cf-h">Billing</h4>
+      <h4 class="q27">What do they pay?</h4>
       <div class="form-row">
-        <div class="form-field"><label>Billing type</label>
-          <select id="cBilling" name="billing_type"><option value="once_off">Once-off</option><option value="recurring">Recurring subscription</option></select></div>
-        <div class="form-field"><label>Payment method <span class="muted" style="font-weight:400">(client can't change)</span></label>
-          <select id="cPayMethod" name="payment_method"><option value="eft">EFT — banking details only</option><option value="paystack">Paystack — online card payment</option></select></div>
+        <div class="form-field"><label>Once, or every month?</label>
+          <select id="cBilling" name="billing_type"><option value="once_off">One price for the job</option><option value="recurring">The same amount every month or year</option></select></div>
+        <div class="form-field"><label>How do they pay?</label>
+          <select id="cPayMethod" name="payment_method"><option value="eft">EFT: they see your bank details</option><option value="paystack">Card: they pay online (Paystack)</option></select></div>
       </div>
       <div id="cRecurringWrap" style="display:none">
         <div class="form-row">
           <div class="form-field"><label>Charge every</label>
             <select id="cInterval" name="billing_interval"><option value="monthly">Month</option><option value="quarterly">Quarter (3 months)</option><option value="annually">Year</option></select></div>
-          <div class="form-field"><label>Recurring amount (R) — exactly what this client pays each time</label><input type="number" id="cRecAmt" name="recurring_amount" min="0" step="0.01"></div>
+          <div class="form-field"><label>Amount each time (R)</label><input type="number" id="cRecAmt" name="recurring_amount" min="0" step="0.01"></div>
         </div>
         <p class="form-note" style="margin:-8px 0 14px">Notice period: <strong>30 days</strong> (written). Shown next to the signature.</p>
       </div>
@@ -891,26 +832,23 @@
         <div class="form-field"><label>Deposit %</label><input type="number" id="cDepPct" min="0" max="100" step="0.01"></div>
       </div>
       <div class="form-row">
-        <div class="form-field"><label>Deposit amount (R) <span class="muted" style="font-weight:400">(0 = no deposit)</span></label><input type="number" id="cDepAmt" min="0" step="0.01"></div>
-        <div class="form-field" id="cInstWrap"><label>Instalments <span class="muted" style="font-weight:400">(1 = pay in full)</span></label><input type="number" id="cInst" min="1" max="36" step="1" value="1"></div>
+        <div class="form-field"><label>Deposit in rand (0 means no deposit)</label><input type="number" id="cDepAmt" min="0" step="0.01"></div>
+        <div class="form-field" id="cInstWrap"><label>In how many payments? (1 means all at once)</label><input type="number" id="cInst" min="1" max="36" step="1" value="1"></div>
       </div>
       <div class="form-field" id="cFirstDueWrap" style="display:none"><label id="cFirstDueLabel">First instalment due</label><input type="date" id="cFirstDue"></div>
 
-      <div class="form-field"><label>Additional terms <span class="muted" style="font-weight:400">(optional)</span></label><textarea name="additional_terms" style="min-height:56px"></textarea></div>
+      <div class="form-field"><label>Anything extra to add?</label><textarea name="additional_terms" style="min-height:56px"></textarea></div>
 
-      <details class="cf-legacy"><summary>Use an old free-text template instead (advanced)</summary>
-        <select id="contractTemplate" name="template_id"><option value="">— None (use the structured contract above) —</option></select>
-        <p class="form-note">Legacy templates use the old {{placeholders}} and skip the structured clauses.</p>
+      <details class="cf-legacy"><summary>Use one of my own templates instead</summary>
+        <select id="contractTemplate" name="template_id"><option value="">No, use the contract above</option></select>
+        <p class="form-note">Your template replaces the whole contract text. Names and amounts from this form fill in by themselves.</p>
       </details>
 
-      <h4 class="cf-h">What the client will read</h4>
+      <h4 class="q27">Read it before you send it</h4>
       <div id="contractPreview" class="contract-text" style="max-height:260px;overflow:auto"></div>
 
       <p class="form-error" id="contractFormError" style="display:none"></p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
-        <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-save"></i> Save Draft</button>
-        <button type="button" class="btn btn-ghost btn-sm" id="contractSendBtn"><i class="fas fa-paper-plane"></i> Save &amp; Send</button>
-      </div>
+      <div class="acts" style="margin-top:14px"><button type="button" class="btn btn-primary" id="contractSendBtn">Save and send</button><button type="submit" class="btn btn-ghost">Save for later</button></div>
     </form>
   </div>
 </div>
@@ -918,7 +856,7 @@
 <!-- SITE MODAL -->
 <div class="modal-overlay" id="siteModal">
   <div class="modal-box">
-    <button class="modal-close" id="closeSiteModal" aria-label="Close"><i class="fas fa-times"></i></button>
+    <button class="modal-close" id="closeSiteModal" aria-label="Close">&times;</button>
     <h3 id="siteModalTitle" style="margin-bottom:16px">Add site</h3>
     <form id="siteForm" novalidate>
       <div class="form-field"><label>Site name *</label><input type="text" name="name" required placeholder="e.g. Acme Plumbing"></div>
@@ -940,7 +878,7 @@
 <!-- CLIENT MODAL -->
 <div class="modal-overlay" id="clientModal">
   <div class="modal-box">
-    <button class="modal-close" id="closeClientModal" aria-label="Close"><i class="fas fa-times"></i></button>
+    <button class="modal-close" id="closeClientModal" aria-label="Close">&times;</button>
     <h3 id="clientModalTitle" style="margin-bottom:16px">New Client</h3>
     <form id="clientForm" novalidate>
       <div class="form-field"><label>Full name *</label><input type="text" name="name" required></div>
@@ -962,7 +900,7 @@
 <!-- RECORD PAYMENT MODAL -->
 <div class="modal-overlay" id="paymentModal">
   <div class="modal-box">
-    <button class="modal-close" id="closePaymentModal" aria-label="Close"><i class="fas fa-times"></i></button>
+    <button class="modal-close" id="closePaymentModal" aria-label="Close">&times;</button>
     <h3 style="margin-bottom:6px">Record a payment</h3>
     <p class="muted" id="paymentModalFor" style="margin-bottom:16px;font-size:.9rem"></p>
     <form id="paymentForm" novalidate>
@@ -984,7 +922,7 @@
 <!-- RECURRING INVOICE (CLIENT BILLING) MODAL -->
 <div class="modal-overlay" id="riModal">
   <div class="modal-box" style="max-width:640px">
-    <button class="modal-close" id="closeRiModal" aria-label="Close"><i class="fas fa-times"></i></button>
+    <button class="modal-close" id="closeRiModal" aria-label="Close">&times;</button>
     <h3 style="margin-bottom:6px" id="riModalTitle">Add client billing</h3>
     <p class="muted" style="margin-bottom:16px;font-size:.88rem">An invoice is created and emailed automatically on the first invoice date, then again every month (or quarter / year) on the same day.</p>
     <form id="riForm" novalidate>
@@ -1028,23 +966,23 @@
 <!-- CONTRACT LINK MODAL -->
 <div class="modal-overlay" id="contractLinkModal">
   <div class="modal-box">
-    <button class="modal-close" id="closeContractLink" aria-label="Close"><i class="fas fa-times"></i></button>
-    <h3 style="margin-bottom:12px">Contract link ready</h3>
-    <p class="muted" style="margin-bottom:14px;font-size:.9rem">Send this to your client. They can open it on their phone, read the agreement, and sign.</p>
-    <div class="form-field"><label>Shareable link</label>
-      <input type="text" id="contractLinkInput" readonly aria-label="Shareable contract link">
+    <button class="modal-close" id="closeContractLink" aria-label="Close">&times;</button>
+    <h3 style="margin-bottom:8px;padding-right:40px">Send this contract</h3>
+    <p class="inf" id="contractLinkWho" style="margin-bottom:16px"></p>
+    <div class="acts big">
+      <a class="btn btn-primary" id="contractWhatsappLink" target="_blank" rel="noopener">Send on WhatsApp</a>
+      <button class="btn btn-ghost" type="button" id="contractEmailLink">Send by email</button>
+      <button class="btn btn-ghost" type="button" id="copyContractLink">Copy the link</button>
     </div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
-      <button class="btn btn-primary btn-sm" id="copyContractLink"><i class="fas fa-copy"></i> Copy Link</button>
-      <a class="btn btn-whatsapp btn-sm" id="contractWhatsappLink" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Share via WhatsApp</a>
-    </div>
+    <div class="form-field" style="margin-top:18px"><label>The link they open to read and sign</label><input type="text" id="contractLinkInput" readonly aria-label="Contract link"></div>
+    <p class="form-note">When they open it, the contract here changes to "Opened". When they sign, you get an email.</p>
   </div>
 </div>
 
 <!-- CONTRACT VIEW MODAL -->
 <div class="modal-overlay" id="contractViewModal">
   <div class="modal-box modal-wide">
-    <button class="modal-close" id="closeContractView" aria-label="Close"><i class="fas fa-times"></i></button>
+    <button class="modal-close" id="closeContractView" aria-label="Close">&times;</button>
     <div id="contractViewBody"></div>
   </div>
 </div>
@@ -1052,7 +990,7 @@
 <!-- CLIENT BILLING HISTORY MODAL -->
 <div class="modal-overlay" id="clientBillingModal">
   <div class="modal-box modal-wide">
-    <button class="modal-close" id="closeClientBilling" aria-label="Close"><i class="fas fa-times"></i></button>
+    <button class="modal-close" id="closeClientBilling" aria-label="Close">&times;</button>
     <div id="clientBillingBody"></div>
   </div>
 </div>
@@ -1061,51 +999,34 @@
 <div class="modal-overlay" id="mailModal"><div class="modal-box" role="dialog" aria-modal="true" aria-label="New email"><button class="modal-close" aria-label="Close" onclick="closeModal('mailModal')">&times;</button><h3 style="margin-bottom:20px">New email</h3><form id="mailForm"><div class="form-field"><label for="mTo">To</label><input id="mTo" name="to" required></div><div class="form-field"><label for="mSub">Subject</label><input id="mSub" name="subject" required maxlength="250"></div><div class="form-field"><label for="mBody">Message</label><textarea id="mBody" name="body" rows="12" required></textarea><p class="form-note">Your name, number and website are added at the bottom.</p></div><div class="acts" id="mFiles"></div><div class="acts" style="margin-top:14px"><button class="btn btn-primary" type="submit">Send</button><label class="btn btn-ghost">Add files<input type="file" id="mFile" multiple hidden></label></div><p class="inf" id="mMsg" role="status" style="margin-top:12px"></p></form></div></div>
 <div class="modal-overlay" id="talkModal"><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="tTitle"><button class="modal-close" aria-label="Close" onclick="closeModal('talkModal')">&times;</button><h3 id="tTitle" style="margin-bottom:16px;padding-right:40px"></h3><div id="tList"></div><form id="tForm"><div class="form-field"><label for="tBody">Write to them</label><textarea id="tBody" name="body" rows="3" required></textarea></div><button class="btn btn-primary" type="submit">Send</button><p class="inf" id="tMsg" role="status" style="margin-top:10px"></p></form></div></div>
 <script src="js/supabase-client.js?v=20261217"></script>
-<script src="js/billing-common.js?v=20261223"></script>
+<script src="js/billing-common.js?v=2027d"></script>
 <script src="js/contract-builder.js?v=20261217"></script>
 <script src="js/auth.js?v=2027c"></script>
-<script src="js/dashboard.js?v=20261217"></script>
-<script src="js/invoices.js?v=20261223"></script>
-<script src="js/contracts.js?v=20261217"></script>
+<script src="js/dashboard.js?v=2027d"></script>
+<script src="js/invoices.js?v=2027d"></script>
+<script src="js/contracts.js?v=2027d"></script>
 <script src="js/settings.js?v=20261217"></script>
 <script src="js/clients.js?v=20261217"></script>
 <script src="js/subscriptions.js?v=20261217"></script>
 <script src="js/client-picker.js?v=20261217"></script>
-<script src="js/billing.js?v=20261223"></script>
+<script src="js/billing.js?v=2027d"></script>
 <script src="js/payments.js?v=20261217"></script>
-<script src="js/recurring.js?v=20261217"></script>
+<script src="js/recurring.js?v=2027d"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="js/charts-common.js?v=20261217"></script>
-<script src="js/finance-charts.js?v=20261217"></script>
+<script src="js/charts-common.js?v=2027d"></script>
+<script src="js/finance-charts.js?v=2027d"></script>
 <script src="js/sites.js?v=20261217"></script>
 <script src="js/analytics.js?v=20261217"></script>
 <script src="js/health.js?v=20261217"></script>
 <script src="js/graphic-design-admin.js?v=20261217"></script>
-<script src="js/studio.js?v=2027c"></script>
-<script src="js/live.js?v=2027c"></script>
+<script src="js/studio.js?v=2027d"></script>
+<script src="js/live.js?v=2027d"></script>
+<script src="js/look.js?v=2027d"></script>
 <script src="js/pdf-share.js?v=20261217"></script>
 <script src="js/legacy-pdf.js?v=20261223"></script>
 <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
 <!-- PDF generation (admin only) -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-<script>
-// Theme toggle
-document.addEventListener("DOMContentLoaded", function() {
-  const btn = document.getElementById("themeToggleBtn");
-  const theme = localStorage.getItem("lc-theme") || "dark";
-  btn.innerHTML = theme === "dark" ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
-  btn.addEventListener("click", function() {
-    const current = document.documentElement.getAttribute("data-theme");
-    const next = current === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("lc-theme", next);
-    btn.innerHTML = next === "dark" ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
-  });
-});
-// Note: tab-switching is handled once, by setupTabs() in js/dashboard.js.
-// (A second, duplicate copy of this listener used to live here, so every
-// tab click ran two competing handlers.)
-</script>
 </body>
 </html>

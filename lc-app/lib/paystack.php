@@ -212,6 +212,12 @@ function paystack_webhook(string $raw, string $sig): array {
       }
       if ($contractId) q("UPDATE contracts SET subscription_status = 'active', paystack_customer_code = ? WHERE id = ? AND billing_type = 'recurring' AND subscription_status IN ('pending','attention')", [$d['customer']['customer_code'] ?? null, $contractId]);
       after_write('payments', null, $p);
+      try {
+        require_once APP_DIR . '/lib/push.php'; require_once APP_DIR . '/lib/site27.php';
+        $who = $invoiceId ? q_one('SELECT client_name n, invoice_number d, total, amount_paid FROM invoices WHERE id = ?', [$invoiceId]) : ($contractId ? q_one('SELECT client_name n, contract_number d FROM contracts WHERE id = ?', [$contractId]) : null);
+        $left = $invoiceId && $who ? money2((float)$who['total'] - (float)$who['amount_paid']) : null; $rand = fn($n) => 'R' . number_format((float)$n, 2, '.', ' ');
+        after_reply(fn() => alert_me(($who['n'] ?? ($d['customer']['email'] ?? 'A client')) . ' paid you ' . $rand($amount) . ($test ? ' (test)' : ''), [$who['d'] ?? null, 'Receipt' => $receipt, $left === null ? null : ($left > 0 ? 'Still to pay: ' . $rand($left) : 'Paid in full')], $invoiceId ? 'invoices' : 'payments'));
+      } catch (Throwable $e) { log_error($e); }
       break;
     case 'subscription.create':
       $c = q_one("SELECT id FROM contracts WHERE paystack_plan_code = ? AND client_email = ? AND subscription_status IN ('pending','attention') ORDER BY signed_at DESC LIMIT 1", [$d['plan']['plan_code'] ?? '', $d['customer']['email'] ?? '']);

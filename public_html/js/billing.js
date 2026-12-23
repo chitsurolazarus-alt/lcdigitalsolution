@@ -232,23 +232,25 @@ function renderBillingBanner() {
   const soon = BILLING.soon.filter(r => !bad.includes(r));
   if (badge) { badge.textContent = bad.length; badge.hidden = bad.length === 0; }
   if (!el) return;
-  if (!bad.length && !soon.length) { el.className = "billing-banner"; el.innerHTML = ""; return; }
+  // invoices are already in "Who owes you" on the Today page, so this box only speaks up about the rest: card payments that failed and contract payments
+  const isInv = (x) => BILLING.invoices.some(i => i.invoice_number === x.ref), next = soon.filter(r => r.soonItems.some(x => !isInv(x))), late = BILLING.overdue.filter(r => r.overdueItems.some(x => !isInv(x)));
+  if (!late.length && !BILLING.failed.length && !next.length) { el.className = "billing-banner"; el.innerHTML = ""; return; }
   const line = (r, item, extra) => `<li><span><strong>${esc(r.client.name)}</strong> — ${esc(extra)}</span><span style="display:flex;gap:8px">
       ${waPhone(r.client.phone) ? `<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="${waUrl(r, item)}"><i class="fab fa-whatsapp"></i> Remind via WhatsApp</a>` : ""}
       <button class="btn btn-ghost btn-sm" data-open="${esc(r.key)}">View</button></span></li>`;
   let html = "";
-  if (bad.length) {
+  if (late.length || BILLING.failed.length) {
     const parts = [];
-    if (BILLING.overdue.length) parts.push(`${BILLING.overdue.length} payment${BILLING.overdue.length === 1 ? "" : "s"} overdue`);
+    if (late.length) parts.push(`${late.length} payment${late.length === 1 ? "" : "s"} overdue`);
     if (BILLING.failed.length) parts.push(`${BILLING.failed.length} renewal${BILLING.failed.length === 1 ? "" : "s"} failed`);
-    html += `<div class="bb-head"><span class="bb-title"><i class="fas fa-triangle-exclamation"></i> ${parts.join(" · ")}</span><button class="btn btn-ghost btn-sm" data-goto-billing>Open Billing</button></div><ul>` +
+    html += `<div class="bb-head"><span class="bb-title"><i class="fas fa-triangle-exclamation"></i> ${parts.join(" · ")}</span><button class="btn btn-ghost btn-sm" data-goto-billing>See who paid</button></div><ul>` +
       BILLING.failed.map(r => line(r, r.next, `${zar(r.next?.amount)} subscription payment failed, ${r.statusText.replace("Failed — ", "")}`)).join("") +
-      BILLING.overdue.map(r => line(r, r.overdueItems[0], `${zar(r.overdueItems[0].amount)} for ${r.overdueItems[0].ref} was due ${longDate(r.overdueItems[0].due)}`)).join("") + `</ul>`;
+      late.map(r => line(r, r.overdueItems.find(x => !isInv(x)), `${zar(r.overdueItems.find(x => !isInv(x)).amount)} for ${r.overdueItems.find(x => !isInv(x)).ref} was due ${longDate(r.overdueItems.find(x => !isInv(x)).due)}`)).join("") + `</ul>`;
   }
-  el.className = "billing-banner show " + (bad.length ? "red" : "amber");
+  el.className = "billing-banner show " + ((late.length + BILLING.failed.length) ? "red" : "amber");
   let amber = "";
-  if (soon.length) amber = `<div class="${bad.length ? "" : "bb-head"}" style="${bad.length ? "margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)" : ""}"><span class="bb-title" style="${bad.length ? "color:#fbbf24" : ""}"><i class="fas fa-bell" style="color:#f59e0b"></i> ${soon.length} payment${soon.length === 1 ? "" : "s"} due within ${HEADS_UP_DAYS} days</span>${bad.length ? "" : '<button class="btn btn-ghost btn-sm" data-goto-billing>Open Billing</button>'}</div><ul>` +
-    soon.map(r => line(r, r.soonItems[0], `${zar(r.soonItems[0].amount)} for ${r.soonItems[0].ref} due ${longDate(r.soonItems[0].due)}`)).join("") + `</ul>`;
+  if (next.length) amber = `<div class="${(late.length + BILLING.failed.length) ? "" : "bb-head"}" style="${(late.length + BILLING.failed.length) ? "margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)" : ""}"><span class="bb-title" style="${(late.length + BILLING.failed.length) ? "color:#fbbf24" : ""}"><i class="fas fa-bell" style="color:#f59e0b"></i> ${next.length} payment${next.length === 1 ? "" : "s"} due within ${HEADS_UP_DAYS} days</span>${(late.length + BILLING.failed.length) ? "" : '<button class="btn btn-ghost btn-sm" data-goto-billing>See who paid</button>'}</div><ul>` +
+    next.map(r => line(r, r.soonItems.find(x => !isInv(x)), `${zar(r.soonItems.find(x => !isInv(x)).amount)} for ${r.soonItems.find(x => !isInv(x)).ref} due ${longDate(r.soonItems.find(x => !isInv(x)).due)}`)).join("") + `</ul>`;
   el.innerHTML = html + amber;
 }
 
