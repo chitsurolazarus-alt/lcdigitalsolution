@@ -157,7 +157,22 @@ content.then((c) => { if (!c) return; if (!c.apps.length) { $('#apps').hidden = 
     if (a.status === 'soon') r.append(el('span', 'soon', 'Coming soon')); else [[a.web_url, 'Open the app'], [a.android_url, 'Google Play'], [a.ios_url, 'App Store']].forEach(([u, l]) => { if (!/^https?:/i.test(u || '')) return; const b = el('a', 'pill white', l); b.href = u; b.target = '_blank'; b.rel = 'noopener'; r.append(b); });
     t.append(r); k.append(ph, t); return k; })); });
 /* ---- reviews: the ones you approve in the dashboard ---- */
-content.then((c) => { if (!c || c.reviews.length < 3) return; const box = $('#revs'), tpl = box.firstElementChild; const make = (r, again) => { const f = tpl.cloneNode(true), cap = $('figcaption', f); $('blockquote', f).textContent = '\u201C' + r.review_text + '\u201D'; cap.replaceChildren(Object.assign(el('strong', '', r.name), { style: 'color:var(--hi)' }), el('br'), r.company || ''); if (again) f.setAttribute('aria-hidden', 'true'); return f; }; box.replaceChildren(...c.reviews.map((r) => make(r)), ...c.reviews.map((r) => make(r, true))); });
+{
+  const box = $('#revs'), prev = $('#rvp'), next = $('#rvx'), num = $('#rvn'), smooth = matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth';
+  const cards = () => [...box.children], step = () => { const [a, b] = cards(); return b ? b.offsetLeft - a.offsetLeft : box.clientWidth; };
+  const mark = () => { const n = box.children.length, end = box.scrollLeft + box.clientWidth >= box.scrollWidth - 4, i = Math.min(n, Math.round(box.scrollLeft / step()) + 1); num.textContent = `${end ? n : i} of ${n}`; prev.disabled = box.scrollLeft < 4; next.disabled = end; };
+  const more = () => cards().forEach((f) => { const q = $('blockquote', f); if ($('.rvm', f) || q.scrollHeight <= q.clientHeight + 4) return; const b = el('button', 'rvm', 'Read more'); b.type = 'button'; b.setAttribute('aria-expanded', 'false'); b.onclick = () => { const o = f.classList.toggle('open'); b.textContent = o ? 'Show less' : 'Read more'; b.setAttribute('aria-expanded', o); }; q.after(b); });
+  const card = (r) => { const f = el('figure', 'rv'), s = el('div', 'rvs', '\u2605'.repeat(Math.max(1, Math.min(5, Math.round(+r.rating) || 5)))), cap = el('figcaption'), who = el('span'), pic = el('i', '', (r.name || '?').trim().charAt(0).toUpperCase());
+    s.setAttribute('role', 'img'); s.setAttribute('aria-label', s.textContent.length + ' out of 5 stars'); pic.setAttribute('aria-hidden', 'true');
+    if (safe(r.photo_url)) { const im = el('img'); im.alt = ''; im.loading = 'lazy'; im.onerror = () => im.remove(); im.src = safe(r.photo_url); pic.append(im); }
+    who.append(el('strong', '', r.name)); if (r.company) who.append(el('small', '', r.company)); cap.append(pic, who);
+    f.append(s, el('blockquote', '', String(r.review_text || '').replace(/^[\s\u2B50\uFE0F"\u201C]+|[\s"\u201D]+$/g, '')), cap); return f; };
+  prev.onclick = () => box.scrollBy({ left: -step(), behavior: smooth }); next.onclick = () => box.scrollBy({ left: step(), behavior: smooth });
+  box.addEventListener('scroll', () => requestAnimationFrame(mark), { passive: true }); addEventListener('resize', () => { more(); mark(); });
+  const ready = () => { more(); mark(); }; ready(); document.fonts?.ready.then(ready);
+  /* full reviews first, one-line ones after them */
+  content.then((c) => { if (!c || !c.reviews?.length) return; const long = (r) => (r.review_text || '').length >= 40; box.replaceChildren(...[...c.reviews.filter(long), ...c.reviews.filter((r) => !long(r))].map(card)); box.scrollLeft = 0; ready(); });
+}
 {
   const d = $('#rev-d'), f = $('#revform'), m = $('.dmsg', f); $('#revbtn').onclick = () => { m.textContent = ''; open(d); };
   f.addEventListener('submit', async (e) => { e.preventDefault(); const v = Object.fromEntries(new FormData(f)); if (!v.rating) { m.textContent = 'Tap the stars first.'; return; } const b = $('button[type=submit]', f); b.disabled = true; m.textContent = 'Sending...'; try { if (!PREVIEW) await API('db.php', { table: 'reviews', action: 'insert', values: { ...v, rating: +v.rating } }); f.reset(); m.textContent = 'Thank you! Your review shows here once Lazarus has read it.'; } catch (x) { m.textContent = x.message; } b.disabled = false; });
