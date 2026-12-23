@@ -28,6 +28,13 @@ return [
   'app_secret' => '',      // signs private file links + analytics visitor hash
   'cron_secret' => '',     // only needed if you trigger cron over HTTP instead of the PHP command
 
+  // Reading your inbox inside the dashboard. Leave out to use the same mailbox as above.
+  // 'imap_host' => 'mail.lcdigitalsolution.co.za', 'imap_port' => 993,
+
+  // Claude (https://platform.claude.com, API keys). Used by the website assistant and by "Write with AI" in the dashboard.
+  'claude_api_key' => '',
+  'claude_daily_chats' => 300,     // the website assistant stops after this many messages a day
+
   // Optional
   'pagespeed_api_key' => '',
   'timezone' => 'Africa/Johannesburg',

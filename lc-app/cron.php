@@ -37,8 +37,10 @@ if ($job === 'daily') {
     return 'checked ' . $r['checked'];
   });
   $step('billing alerts', function () { require_once __DIR__ . '/lib/alerts.php'; $r = fn_billing_alerts([], 'cron'); return ($r['new'] ?? 0) . ' new'; });
+  $step('morning email', function () { schema_map(); require_once __DIR__ . '/lib/desk27.php'; return morning_email(); });
   $step('cleanup', function () {
     q('DELETE FROM rate_limits WHERE window_start < ?', [gmdate('Y-m-d H:i:s', time() - 86400)]);
+    q('DELETE FROM portal_codes WHERE expires_at < ?', [now_db()]);
     foreach (glob(__DIR__ . '/cache/sessions/sess_*') ?: [] as $f) if (filemtime($f) < time() - 2 * 86400) @unlink($f);
     return 'ok';
   });

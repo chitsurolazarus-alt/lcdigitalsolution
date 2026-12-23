@@ -447,3 +447,160 @@ CREATE TABLE IF NOT EXISTS email_log (
   error TEXT NULL,
   KEY email_log_ref (ref_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------------ 2027 website + dashboard ------------------------------------------------------------------
+-- These are created automatically the first time the new version runs (lib/upgrade27.php).
+CREATE TABLE IF NOT EXISTS site_settings (
+  id VARCHAR(60) PRIMARY KEY,
+  value LONGTEXT NULL,
+  updated_at DATETIME(6) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS apps (
+  id CHAR(36) PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  tagline VARCHAR(200) NULL,
+  description TEXT NULL,
+  features LONGTEXT NULL COMMENT 'array',
+  image_url TEXT NULL,
+  colour VARCHAR(20) NULL,
+  web_url TEXT NULL,
+  android_url TEXT NULL,
+  ios_url TEXT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'hidden',
+  sort_order INT NOT NULL DEFAULT 0,
+  created_at DATETIME(6) NULL,
+  updated_at DATETIME(6) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS ads (
+  id CHAR(36) PRIMARY KEY,
+  title VARCHAR(120) NOT NULL,
+  body VARCHAR(400) NULL,
+  media_url TEXT NULL,
+  button_text VARCHAR(60) NULL,
+  button_link TEXT NULL,
+  start_date DATE NULL,
+  end_date DATE NULL,
+  delay_seconds INT NOT NULL DEFAULT 35,
+  active TINYINT(1) NOT NULL DEFAULT 0,
+  views INT NOT NULL DEFAULT 0,
+  clicks INT NOT NULL DEFAULT 0,
+  created_at DATETIME(6) NULL,
+  updated_at DATETIME(6) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS videos (
+  id CHAR(36) PRIMARY KEY,
+  title VARCHAR(120) NOT NULL,
+  description VARCHAR(300) NULL,
+  video_url TEXT NOT NULL,
+  poster_url TEXT NULL,
+  is_visible TINYINT(1) NOT NULL DEFAULT 1,
+  sort_order INT NOT NULL DEFAULT 0,
+  created_at DATETIME(6) NULL,
+  updated_at DATETIME(6) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS leads (
+  id CHAR(36) PRIMARY KEY,
+  name VARCHAR(160) NOT NULL,
+  company VARCHAR(200) NULL,
+  phone VARCHAR(60) NULL,
+  email VARCHAR(255) NULL,
+  source VARCHAR(60) NULL,
+  interest VARCHAR(300) NULL,
+  stage VARCHAR(20) NOT NULL DEFAULT 'new',
+  value DECIMAL(12,2) NULL,
+  follow_up DATE NULL,
+  notes TEXT NULL,
+  client_id CHAR(36) NULL,
+  created_at DATETIME(6) NULL,
+  updated_at DATETIME(6) NULL,
+  KEY leads_stage (stage),
+  KEY leads_follow (follow_up)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS bookings (
+  id CHAR(36) PRIMARY KEY,
+  name VARCHAR(160) NOT NULL,
+  phone VARCHAR(60) NOT NULL,
+  call_date DATE NOT NULL,
+  call_time VARCHAR(5) NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'booked',
+  slot_lock VARCHAR(20) NULL UNIQUE,
+  notes TEXT NULL,
+  created_at DATETIME(6) NULL,
+  updated_at DATETIME(6) NULL,
+  KEY bookings_date (call_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS reminders (
+  id CHAR(36) PRIMARY KEY,
+  title VARCHAR(250) NOT NULL,
+  due_date DATE NOT NULL,
+  done TINYINT(1) NOT NULL DEFAULT 0,
+  notes TEXT NULL,
+  client_id CHAR(36) NULL,
+  created_at DATETIME(6) NULL,
+  updated_at DATETIME(6) NULL,
+  KEY reminders_due (done, due_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS expenses (
+  id CHAR(36) PRIMARY KEY,
+  spent_on DATE NOT NULL,
+  description VARCHAR(250) NOT NULL,
+  category VARCHAR(60) NULL,
+  amount DECIMAL(12,2) NOT NULL,
+  created_at DATETIME(6) NULL,
+  updated_at DATETIME(6) NULL,
+  KEY expenses_date (spent_on)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS domain_renewals (
+  id CHAR(36) PRIMARY KEY,
+  domain VARCHAR(190) NOT NULL,
+  client_id CHAR(36) NULL,
+  renews_on DATE NOT NULL,
+  price DECIMAL(12,2) NULL,
+  notes TEXT NULL,
+  created_at DATETIME(6) NULL,
+  updated_at DATETIME(6) NULL,
+  KEY domains_date (renews_on)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS client_projects (
+  id CHAR(36) PRIMARY KEY,
+  client_id CHAR(36) NOT NULL,
+  title VARCHAR(200) NOT NULL,
+  stage VARCHAR(20) NOT NULL DEFAULT 'plan',
+  percent INT NOT NULL DEFAULT 10,
+  note TEXT NULL,
+  preview_url TEXT NULL,
+  needs_approval TINYINT(1) NOT NULL DEFAULT 0,
+  approved_at DATETIME(6) NULL,
+  is_visible TINYINT(1) NOT NULL DEFAULT 1,
+  created_at DATETIME(6) NULL,
+  updated_at DATETIME(6) NULL,
+  KEY cp_client (client_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS portal_messages (
+  id CHAR(36) PRIMARY KEY,
+  client_id CHAR(36) NOT NULL,
+  from_client TINYINT(1) NOT NULL DEFAULT 0,
+  body TEXT NULL,
+  file_path VARCHAR(255) NULL,
+  file_name VARCHAR(200) NULL,
+  is_read TINYINT(1) NOT NULL DEFAULT 0,
+  created_at DATETIME(6) NULL,
+  KEY pm_client (client_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS portal_codes (
+  email VARCHAR(255) PRIMARY KEY,
+  code_hash VARCHAR(255) NOT NULL,
+  tries INT NOT NULL DEFAULT 0,
+  expires_at DATETIME(6) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Client Login | L.C Digital Solution</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="assets/logo.png">
+<meta name="theme-color" content="#050B1C">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F2F5FB;--sf:#fff;--s2:#E6EDF8;--hi:#0C1224;--lo:#525C70;--ln:rgba(15,23,42,.14);--bl:#0059E0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--hi);font:16px/1.6 Inter,system-ui,sans-serif}h1,h2,h3{font-family:'Space Grotesk',sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.12;margin:0}
+a{color:var(--bl)}button,input,textarea{font:inherit}:focus-visible{outline:3px solid #22B8EE;outline-offset:3px}[hidden]{display:none!important}
+header{position:relative;color:#fff;background:linear-gradient(180deg,rgba(5,11,28,.4),rgba(5,11,28,.75)),url(video/city.jpg) center/cover #050B1C;padding:18px 22px 90px}header .top{max-width:1080px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px}header .top a{color:#fff;text-decoration:none;display:flex;gap:10px;align-items:center;font:600 17px 'Space Grotesk',sans-serif}header img{height:38px}header h1{max-width:1080px;margin:44px auto 0;font-size:clamp(30px,5vw,46px)}header p{max-width:1080px;margin:8px auto 0;color:#D5E2FA;font-size:18px}
+main{max-width:1080px;margin:-52px auto 60px;padding:0 18px;position:relative;display:grid;gap:18px}
+.box{background:var(--sf);border:1px solid var(--ln);border-radius:18px;padding:clamp(20px,3.4vw,32px);min-width:0}.box h2{font-size:24px;margin-bottom:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 24px;border:0;border-radius:100px;background:linear-gradient(135deg,#0066FF,#0A4FD0);color:#fff;font-weight:600;cursor:pointer;text-decoration:none}.btn.line{background:none;border:1px solid var(--ln);color:var(--hi)}.btn:disabled{opacity:.5}
+label{display:flex;flex-direction:column;gap:8px;font-weight:600}input,textarea{width:100%;padding:14px 16px;border:1px solid #8290A8;border-radius:12px;background:#fff;color:var(--hi);font-size:17px}
+form{display:flex;flex-direction:column;gap:16px;align-items:flex-start}form label{width:100%}#code{font:600 30px 'Space Grotesk',sans-serif;letter-spacing:.3em}.msg{margin:0;color:var(--lo)}
+#in{max-width:480px;width:100%;margin:0 auto}
+.pct{display:flex;justify-content:space-between;align-items:baseline;gap:14px}.pct b{font:600 38px 'Space Grotesk',sans-serif;color:var(--bl)}.cells{display:grid;grid-template-columns:repeat(20,1fr);gap:4px;margin:14px 0}.cells i{aspect-ratio:1;background:var(--s2);border-radius:2px}.cells i.on{background:#0A84FF}.cells i.on:nth-child(4n){background:#22D3EE}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}.steps li{padding:8px 14px;border-radius:8px;background:var(--s2);color:var(--lo);font-weight:600;font-size:15px}.steps .done{color:var(--hi)}.steps .now{background:#0059E0;color:#fff}
+.proj+.proj{border-top:1px solid var(--ln);margin-top:26px;padding-top:26px}.ask{margin-top:18px;padding:18px;border-radius:14px;background:#E8F1FF;border:1px solid #9CC4FF;display:flex;flex-direction:column;gap:12px;align-items:flex-start}.row{display:flex;flex-wrap:wrap;gap:10px}
+.item{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 18px;padding:14px 0;border-bottom:1px solid var(--ln)}.item:last-child{border:0}.item small{display:block;color:var(--lo);font-size:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.talk{display:flex;flex-direction:column;gap:10px;max-height:420px;overflow-y:auto;margin-bottom:16px}.b{max-width:82%;padding:11px 15px;border-radius:14px 14px 14px 4px;background:var(--s2);white-space:pre-wrap;overflow-wrap:anywhere}.b.me{align-self:flex-end;background:#0059E0;color:#fff;border-radius:14px 14px 4px 14px}.b.me a{color:#fff}.b small{display:block;opacity:.8;font-size:12.5px;margin-top:4px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.cells{grid-template-columns:repeat(10,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="top"><a href="index.html"><img src="img/mark.png" alt="">L.C Digital Solution</a><button class="btn" id="out" hidden style="background:rgba(160,195,255,.2)">Sign out</button></div><h1 id="hi">Your client area</h1><p id="sub">See your project, pay invoices and talk to us.</p></header>
+<main>
+<section class="box" id="in" hidden>
+  <form id="f1"><h2 style="margin:0">Sign in</h2><label>Your email address<input id="email" type="email" autocomplete="email" required></label><button class="btn">Send me a code</button><p class="msg" role="status"></p></form>
+  <form id="f2" hidden><h2 style="margin:0">Type your code</h2><p class="msg">If we know that email address, a 6-number code is on its way. It works for 15 minutes.</p><label>Code<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label><div class="row"><button class="btn">Open my client area</button><button type="button" class="btn line" id="back">Use another email</button></div><p class="msg" role="status"></p></form>
+</section>
+<div id="home" style="display:contents">
+  <section class="box" id="projects" hidden></section>
+  <div class="two" id="two" hidden><section class="box"><h2>Invoices</h2><div id="inv"></div></section><section class="box"><h2>Contracts</h2><div id="con"></div></section></div>
+  <section class="box" id="talkbox" hidden><h2>Messages and files</h2><div class="talk" id="talk"></div><form id="f3"><label>Write to us<textarea id="say" rows="3" maxlength="4000"></textarea></label><div class="row"><button class="btn">Send</button><label class="btn line" style="flex-direction:row">Send a file<input type="file" id="file" accept="image/*,.pdf,.docx,.zip" style="position:absolute;width:1px;height:1px;opacity:0"></label></div><p class="msg" role="status"></p></form></section>
+</div>
+<noscript class="box">Please switch on JavaScript to use your client area, or call 076 095 0954.</noscript>
+</main>
+<script>
+const $ = (s) => document.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const api = async (d, b, form) => { let r; try { r = await fetch('/api/portal.php?do=' + d, { method: 'POST', credentials: 'same-origin', headers: form ? { 'X-LC-Request': '1' } : { 'X-LC-Request': '1', 'Content-Type': 'application/json' }, body: form ? b : JSON.stringify(b || {}) }); } catch (e) { throw new Error('No connection. Check your internet and try again.'); } let j = {}; try { j = await r.json(); } catch (e) {} if (!r.ok) { const e = new Error(j.error || 'Something went wrong. Please try again.'); e.status = r.status; throw e; } return j; };
+const R = (n) => 'R' + Number(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0'), D = (d) => d ? new Date(d).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+const STEPS = [['plan', 'Plan'], ['design', 'Design'], ['build', 'Build'], ['check', 'Your check'], ['live', 'Live']];
+const signin = () => { $('#in').hidden = false; $('#out').hidden = true; ['#projects', '#two', '#talkbox'].forEach((s) => { $(s).hidden = true; }); };
+async function home() {
+  let h; try { h = await api('home'); } catch (e) { signin(); if (e.status !== 401) $('#f1 .msg').textContent = e.message; return; }
+  $('#in').hidden = true; $('#out').hidden = false; $('#hi').textContent = 'Hello, ' + h.name.split(' ')[0]; $('#sub').textContent = h.company || 'Welcome to your client area.';
+  const p = $('#projects'); p.hidden = false; p.replaceChildren(el('h2', '', h.projects.length > 1 ? 'Your projects' : 'Your project')); if (!h.projects.length) p.append(el('p', 'msg', 'Your project will show here once we start.'));
+  h.projects.forEach((x) => { const b = el('div', 'proj'), t = el('div', 'pct'); t.append(el('h3', '', x.title), el('b', '', x.percent + '%')); const c = el('div', 'cells'); for (let i = 0; i < 20; i++) c.append(el('i', i < x.percent / 5 ? 'on' : '')); const s = el('ul', 'steps'), at = STEPS.findIndex((q) => q[0] === x.stage); STEPS.forEach(([, n], i) => { const l = el('li', i === at ? 'now' : i < at ? 'done' : '', n); if (i === at) l.setAttribute('aria-current', 'step'); s.append(l); }); b.append(t, c, s); if (x.note) b.append(Object.assign(el('p', '', x.note), { style: 'white-space:pre-wrap' })); if (/^https?:/i.test(x.preview_url || '')) { const a = el('a', 'btn line', 'Look at it'); a.href = x.preview_url; a.target = '_blank'; a.rel = 'noopener'; b.append(a); }
+    if (x.needs_approval) { const k = el('div', 'ask'), n = el('textarea'); n.rows = 2; n.setAttribute('aria-label', 'What must we change?'); n.placeholder = 'What must we change?'; const yes = el('button', 'btn', 'I approve it'), no = el('button', 'btn line', 'Please change this'), m = el('p', 'msg'); const go = async (ok) => { yes.disabled = no.disabled = true; try { await api('approve', { id: x.id, yes: ok, note: n.value }); home(); } catch (e) { m.textContent = e.message; yes.disabled = no.disabled = false; } }; yes.onclick = () => go(true); no.onclick = () => go(false); const r = el('div', 'row'); r.append(yes, no); k.append(el('b', '', 'This is ready for you. Are you happy with it?'), n, r, m); b.append(k); } else if (x.approved_at) b.append(el('p', 'msg', 'You approved this on ' + D(x.approved_at) + '.')); p.append(b); });
+  $('#two').hidden = false; const li = (box, list, none, f) => { box.replaceChildren(); if (!list.length) box.append(el('p', 'msg', none)); list.forEach((x) => box.append(f(x))); }, line = (a, small, txt, link, main) => { const i = el('div', 'item'), l = el('div', '', a); l.append(el('small', '', small)); const b = el('a', main ? 'btn' : 'btn line', txt); b.href = link; i.append(l, b); return i; };
+  li($('#inv'), h.invoices, 'No invoices yet.', (x) => line(x.number + '  ' + R(x.total), x.balance > 0 ? R(x.now) + ' to pay' + (x.due_date ? ' by ' + D(x.due_date) : '') : 'Paid. Thank you!', x.balance > 0 ? 'View and pay' : 'View', x.link, x.balance > 0)); li($('#con'), h.contracts, 'No contracts yet.', (x) => line(x.what || x.number, x.status === 'signed' ? 'Signed' : 'Waiting for you to sign', x.status === 'signed' ? 'View' : 'Read and sign', x.link, x.status !== 'signed'));
+  $('#talkbox').hidden = false; const k = $('#talk'); k.replaceChildren(...h.messages.map((m) => { const b = el('div', 'b' + (m.me ? ' me' : ''), m.body || ''); if (m.url) { const a = el('a', '', m.file); a.href = m.url; b.append(m.body ? el('br') : '', a); } b.append(el('small', '', (m.me ? 'You, ' : 'L.C Digital, ') + D(m.at))); return b; })); if (!h.messages.length) k.append(el('p', 'msg', 'Send us photos, your logo, documents or a question.')); k.scrollTop = 1e9;
+}
+const send = (f, fn) => $(f).addEventListener('submit', async (e) => { e.preventDefault(); const b = $(f + ' .btn'), m = $(f + ' .msg[role]'); b.disabled = true; m.textContent = 'One moment...'; try { await fn(); m.textContent = ''; } catch (x) { m.textContent = x.message; } b.disabled = false; });
+send('#f1', async () => { await api('code', { email: $('#email').value }); $('#f1').hidden = true; $('#f2').hidden = false; $('#code').focus(); }); send('#f2', async () => { await api('login', { email: $('#email').value, code: $('#code').value }); $('#f2').hidden = true; $('#f1').hidden = false; $('#code').value = ''; await home(); });
+$('#back').onclick = () => { $('#f2').hidden = true; $('#f1').hidden = false; }; send('#f3', async () => { await api('message', { body: $('#say').value }); $('#say').value = ''; await home(); });
+$('#file').onchange = async (e) => { const f = e.target.files[0], m = $('#f3 .msg'); if (!f) return; m.textContent = 'Sending ' + f.name + '...'; const d = new FormData(); d.append('file', f); d.append('body', $('#say').value); try { await api('file', d, true); $('#say').value = ''; m.textContent = ''; await home(); } catch (x) { m.textContent = x.message; } e.target.value = ''; };
+$('#out').onclick = async () => { await api('logout'); location.reload(); }; home();
+</script>
+</body>
+</html>

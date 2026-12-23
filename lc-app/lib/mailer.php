@@ -16,6 +16,7 @@ function mail_configured(): bool { return (string)cfg('smtp_pass', '') !== '' &&
  * @return array{configured:bool, sent:bool, error:?string}
  */
 function send_mail($to, string $subject, string $html, array $opts = []): array {
+  schema_map();   // makes sure the tables are up to date
   $list = array_values(array_filter(array_map('trim', is_array($to) ? $to : [$to])));
   $res = ['configured' => mail_configured(), 'sent' => false, 'error' => null];
   if (!$res['configured']) { $res['error'] = 'Email is not set up yet (SMTP password missing in config.php).'; return $res; }
@@ -42,6 +43,7 @@ function send_mail($to, string $subject, string $html, array $opts = []): array 
     foreach (($opts['cc'] ?? []) as $a) if (PHPMailer::validateAddress($a)) $m->addCC($a);
     foreach (($opts['bcc'] ?? []) as $a) if (PHPMailer::validateAddress($a)) $m->addBCC($a);
     if (!empty($opts['reply_to'])) $m->addReplyTo($opts['reply_to']);
+    foreach (($opts['headers'] ?? []) as $k => $v) if ($v !== '') $m->addCustomHeader($k, str_replace(["\r", "\n"], ' ', (string)$v));
     $m->Subject = str_replace(["\r", "\n"], ' ', $subject);
     $m->isHTML(true);
     $m->Body = $html;
@@ -49,12 +51,13 @@ function send_mail($to, string $subject, string $html, array $opts = []): array 
     foreach (($opts['attachments'] ?? []) as $at) $m->addStringAttachment($at['data'], $at['name'], PHPMailer::ENCODING_BASE64, $at['type'] ?? 'application/pdf');
     $m->send();
     $res['sent'] = true;
+    if (!empty($opts['want_mime'])) $res['mime'] = $m->getSentMIMEMessage();
   } catch (Throwable $e) {
     $res['error'] = mb_substr($m->ErrorInfo ?: $e->getMessage(), 0, 300);
   }
   try {
-    q('INSERT INTO email_log (id, created_at, to_email, subject, kind, ref_id, ok, error) VALUES (?,?,?,?,?,?,?,?)',
-      [uuid4(), now_db(), implode(', ', $list), mb_substr($subject, 0, 250), $opts['kind'] ?? null, $opts['ref_id'] ?? null, $res['sent'] ? 1 : 0, $res['error']]);
+    q('INSERT INTO email_log (id, created_at, to_email, subject, kind, ref_id, ok, error, body) VALUES (?,?,?,?,?,?,?,?,?)',
+      [uuid4(), now_db(), implode(', ', $list), mb_substr($subject, 0, 250), $opts['kind'] ?? null, $opts['ref_id'] ?? null, $res['sent'] ? 1 : 0, $res['error'], isset($opts['log_body']) ? mb_substr((string)$opts['log_body'], 0, 200000) : null]);
   } catch (Throwable $e) { log_error($e); }
   return $res;
 }

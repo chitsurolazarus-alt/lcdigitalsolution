@@ -253,10 +253,11 @@ function psi_finish(array $p): array {
 }
 
 /** Parallel HEAD/GET probes for link & image checks (8 at a time). */
-function probe_many(array $urls, ?array $psi = null): array {
+function probe_many(array $urls, ?array $psi = null, float $stopAt = INF): array {
   $out = [];
   foreach (array_chunk($urls, 8) as $chunk) {
     foreach ($chunk as $u) {
+      if (microtime(true) > $stopAt) return $out;   // quick checks stop on time
       if ($psi) psi_pump($psi);
       if (!scan_allowed($u)) { $out[] = ['url' => $u, 'status' => -1, 'note' => 'blocked by robots.txt']; continue; }
       $r = scan_get($u, ['method' => 'HEAD', 'timeout' => 8000, 'maxHops' => 4]);
@@ -269,6 +270,7 @@ function probe_many(array $urls, ?array $psi = null): array {
 
 function run_scan(string $input, array $opts = []): array {
   @set_time_limit(240);
+  $maxL = $opts['maxLinks'] ?? SCAN_MAX_LINKS; $stopAt = isset($opts['seconds']) ? microtime(true) + $opts['seconds'] : INF;
   [$startUrl, $host] = assert_public($input);
   $sp = parse_url($startUrl); $origin = $sp['scheme'] . '://' . $sp['host'] . (isset($sp['port']) ? ':' . $sp['port'] : '');
   $checks = []; $add = function (array $c) use (&$checks) { $checks[] = $c + ['fix' => null]; };
@@ -372,23 +374,23 @@ function run_scan(string $input, array $opts = []): array {
       $links[$u] = parse_url($u, PHP_URL_HOST) === $baseHost;
     }
     uksort($links, fn($a, $b) => (int)$links[$b] <=> (int)$links[$a]);
-    $all = array_keys($links); $toCheck = array_slice($all, 0, SCAN_MAX_LINKS);
+    $all = array_keys($links); $toCheck = array_slice($all, 0, $maxL);
     $imgUrls = [];
     foreach ($imgs as $t) { $s = hattr($t, 'src') ?: (hattr($t, 'data-src') ?: ''); if ($s && !str_starts_with($s, 'data:')) { $u = url_resolve($s, $base); if (preg_match('#^https?:#', $u)) $imgUrls[$u] = 1; } }
-    $imgUrls = array_slice(array_keys($imgUrls), 0, SCAN_MAX_IMAGES);
-    $lres = probe_many($toCheck, $psi); $ires = probe_many($imgUrls, $psi);
+    $imgUrls = array_slice(array_keys($imgUrls), 0, $opts['maxImages'] ?? SCAN_MAX_IMAGES);
+    $lres = probe_many($toCheck, $psi, $stopAt); $ires = probe_many($imgUrls, $psi, $stopAt + 4);
     $soft = [401, 403, 405, 429, 999, -1];
     $broken = fn($r) => ($r['status'] === 0 || $r['status'] >= 400) && !in_array($r['status'], $soft, true);
     $bL = array_values(array_filter($lres, $broken)); $bI = array_values(array_filter($ires, $broken));
-    $result['links'] = ['total' => count($all), 'checked' => count($toCheck), 'truncated' => count($all) > SCAN_MAX_LINKS, 'broken' => array_map(fn($r) => ['url' => $r['url'], 'status' => $r['status'], 'error' => $r['error'] ?? null], $bL)];
+    $result['links'] = ['total' => count($all), 'checked' => count($toCheck), 'truncated' => count($all) > $maxL, 'broken' => array_map(fn($r) => ['url' => $r['url'], 'status' => $r['status'], 'error' => $r['error'] ?? null], $bL)];
     $result['images'] = ['checked' => count($imgUrls), 'missing' => array_map(fn($r) => ['url' => $r['url'], 'status' => $r['status'], 'error' => $r['error'] ?? null], $bI)];
     $short = fn($u) => mb_substr(preg_replace('#^https?://#', '', $u), 0, 50);
-    $nc = count($toCheck); $nb = count($bL);
+    $nc = count($lres); $nb = count($bL);
     $add(['id' => 'links', 'section' => 'reliability', 'label' => 'Broken links', 'weight' => 2, 'status' => $nb === 0 ? 'good' : ($nb <= 2 ? 'warn' : 'bad'),
-      'detail' => $nb === 0 ? "Checked $nc link" . ($nc === 1 ? '' : 's') . ' on the homepage' . (count($all) > SCAN_MAX_LINKS ? ' (first ' . SCAN_MAX_LINKS . ' of ' . count($all) . ')' : '') . ' — none broken.'
+      'detail' => $nb === 0 ? "Checked $nc link" . ($nc === 1 ? '' : 's') . ' on the homepage' . (count($all) > $maxL ? ' (first ' . $maxL . ' of ' . count($all) . ')' : '') . ' — none broken.'
         : "$nb broken link" . ($nb === 1 ? '' : 's') . ': ' . implode('; ', array_map(fn($r) => $short($r['url']) . ' (' . ($r['status'] ?: ($r['error'] ?? 'failed')) . ')', array_slice($bL, 0, 3))) . '.',
       'fix' => $nb === 0 ? null : 'Fix or remove the broken links — they frustrate visitors and Google notices.']);
-    $ni2 = count($imgUrls); $nbi = count($bI);
+    $ni2 = count($ires); $nbi = count($bI);
     $add(['id' => 'images', 'section' => 'reliability', 'label' => 'Missing images', 'weight' => 1.5, 'status' => $nbi === 0 ? 'good' : 'bad',
       'detail' => $nbi === 0 ? "Checked $ni2 image" . ($ni2 === 1 ? '' : 's') . ' — all load.' : "$nbi image" . ($nbi === 1 ? '' : 's') . ' fail to load: ' . implode('; ', array_map(fn($r) => $short($r['url']), array_slice($bI, 0, 3))) . '.',
       'fix' => $nbi === 0 ? null : "Some pictures aren't loading (blank boxes for visitors). Re-upload them or correct the file names."]);

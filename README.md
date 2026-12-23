@@ -14,3 +14,11 @@ cPanel → **Git™ Version Control** → this repo → **Pull or Deploy** → *
 
 ## Secrets
 Only in `~/lc-app/config.php` (see `config.sample.php`): database, Paystack secret key, mailbox password, app secrets.
+
+## 2027 update
+
+- New tables are created by themselves on the first visit after a deploy (`lc-app/lib/upgrade27.php`, SQL in `schema.sql`).
+- Public endpoints: `api/site.php` (content, free check, bookings, assistant, care plans) and `api/portal.php` (client area at `/client`).
+- Dashboard areas: `js/studio.js` + `lib/desk27.php` (today, AI writer), `lib/inbox.php` (reads the cPanel mailbox live over IMAP).
+- Add `'claude_api_key' => '...'` to `lc-app/config.php` to switch on the website assistant and "Write with AI".
+- The free check never writes the address or the result to the database. A signed cookie on the visitor's device counts the 3 checks.

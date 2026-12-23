@@ -17,6 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="css/style.css?v=20261217">
+<link rel="stylesheet" href="css/studio.css?v=2027a">
 <script>(function(){try{var t=localStorage.getItem('lc-theme');if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}document.documentElement.setAttribute('data-theme',t)}catch(e){document.documentElement.setAttribute('data-theme','dark')}})();</script>
 </head>
 <body>
@@ -24,27 +25,47 @@
 <div class="dash-shell" id="dashShell">
   <div class="dash-overlay" id="dashOverlay"></div>
   <aside class="dash-sidebar">
-    <a href="index.html" class="nav-brand"><img src="assets/logo.png" alt="Logo" style="height:30px;">L.C Digital</a>
+    <a href="index.html" class="nav-brand"><img src="img/mark.png" alt="" style="height:36px;width:auto">L.C Digital</a>
     <nav class="dash-nav">
-      <a href="#" data-tab-target="overview" class="active"><i class="fas fa-gauge"></i> Overview</a>
-      <a href="#" data-tab-target="portfolio"><i class="fas fa-briefcase"></i> Portfolio</a>
-      <a href="#" data-tab-target="reviews"><i class="fas fa-star"></i> Reviews</a>
-      <a href="#" data-tab-target="messages"><i class="fas fa-envelope"></i> Messages</a>
-      <div class="dash-nav-label">Graphic Design</div>
-      <a href="#" data-tab-target="gd-services"><i class="fas fa-palette"></i> Design Services</a>
-      <a href="#" data-tab-target="gd-quotes"><i class="fas fa-file-pen"></i> Design Quotes <span class="nav-badge" id="gdQuotesBadge" hidden>0</span></a>
-      <div class="dash-nav-label">Websites</div>
-      <a href="#" data-tab-target="analytics"><i class="fas fa-chart-line"></i> Site Analytics</a>
-      <a href="#" data-tab-target="health"><i class="fas fa-heart-pulse"></i> Site Health <span class="nav-badge red" id="healthBadge" hidden>0</span></a>
-      <a href="#" data-tab-target="sites"><i class="fas fa-globe"></i> Sites</a>
-      <div class="dash-nav-label">Business</div>
-      <a href="#" data-tab-target="clients"><i class="fas fa-users"></i> Clients</a>
-      <a href="#" data-tab-target="invoices"><i class="fas fa-file-invoice"></i> Invoices</a>
-      <a href="#" data-tab-target="recurring"><i class="fas fa-calendar-check"></i> Monthly Invoices</a>
-      <a href="#" data-tab-target="contracts"><i class="fas fa-file-signature"></i> Contracts</a>
-      <a href="#" data-tab-target="billing"><i class="fas fa-wallet"></i> Billing <span class="nav-badge red" id="billingBadge" hidden>0</span></a>
-      <a href="#" data-tab-target="payments"><i class="fas fa-credit-card"></i> Payments</a>
-      <a href="#" data-tab-target="settings"><i class="fas fa-gear"></i> Settings</a>
+      <a href="#overview" data-tab-target="overview" class="active"><i class="fas fa-gauge"></i> Today</a>
+      <details open><summary>Customers</summary>
+      <a href="#leads" data-tab-target="leads"><i class="fas fa-user-plus"></i> Leads <span class="nav-badge" data-badge="leads" hidden>0</span></a>
+      <a href="#bookings" data-tab-target="bookings"><i class="fas fa-phone"></i> Booked calls <span class="nav-badge" data-badge="bookings" hidden>0</span></a>
+      <a href="#email" data-tab-target="email"><i class="fas fa-inbox"></i> Email</a>
+      <a href="#messages" data-tab-target="messages"><i class="fas fa-envelope"></i> Enquiries</a>
+      <a href="#gd-quotes" data-tab-target="gd-quotes"><i class="fas fa-file-pen"></i> Design quotes <span class="nav-badge" id="gdQuotesBadge" hidden>0</span></a>
+      <a href="#clients" data-tab-target="clients"><i class="fas fa-users"></i> Clients</a>
+      <a href="#projects" data-tab-target="projects"><i class="fas fa-list-check"></i> Client projects <span class="nav-badge" data-badge="projects" hidden>0</span></a>
+      <a href="#reminders" data-tab-target="reminders"><i class="fas fa-bell"></i> Reminders <span class="nav-badge" data-badge="reminders" hidden>0</span></a>
+      </details>
+      <details open><summary>Money</summary>
+      <a href="#invoices" data-tab-target="invoices"><i class="fas fa-file-invoice"></i> Invoices</a>
+      <a href="#recurring" data-tab-target="recurring"><i class="fas fa-calendar-check"></i> Monthly invoices</a>
+      <a href="#billing" data-tab-target="billing"><i class="fas fa-wallet"></i> Billing <span class="nav-badge red" id="billingBadge" hidden>0</span></a>
+      <a href="#payments" data-tab-target="payments"><i class="fas fa-credit-card"></i> Payments</a>
+      <a href="#expenses" data-tab-target="expenses"><i class="fas fa-receipt"></i> Expenses</a>
+      </details>
+      <details open><summary>Contracts and writing</summary>
+      <a href="#contracts" data-tab-target="contracts"><i class="fas fa-file-signature"></i> Contracts</a>
+      <a href="#templates" data-tab-target="templates"><i class="fas fa-file-lines"></i> Contract templates</a>
+      <a href="#write" data-tab-target="write"><i class="fas fa-wand-magic-sparkles"></i> Write with AI</a>
+      </details>
+      <details><summary>My website</summary>
+      <a href="#apps" data-tab-target="apps"><i class="fas fa-mobile-screen"></i> Apps</a>
+      <a href="#ads" data-tab-target="ads"><i class="fas fa-bullhorn"></i> Ads</a>
+      <a href="#videos" data-tab-target="videos"><i class="fas fa-film"></i> Videos</a>
+      <a href="#portfolio" data-tab-target="portfolio"><i class="fas fa-briefcase"></i> Portfolio</a>
+      <a href="#reviews" data-tab-target="reviews"><i class="fas fa-star"></i> Reviews</a>
+      <a href="#gd-services" data-tab-target="gd-services"><i class="fas fa-palette"></i> Design services</a>
+      <a href="#site" data-tab-target="site"><i class="fas fa-sliders"></i> Care plans</a>
+      </details>
+      <details><summary>Client websites</summary>
+      <a href="#sites" data-tab-target="sites"><i class="fas fa-globe"></i> Sites</a>
+      <a href="#analytics" data-tab-target="analytics"><i class="fas fa-chart-line"></i> Visitors</a>
+      <a href="#health" data-tab-target="health"><i class="fas fa-heart-pulse"></i> Site health <span class="nav-badge red" id="healthBadge" hidden>0</span></a>
+      <a href="#domains" data-tab-target="domains"><i class="fas fa-link"></i> Domain renewals <span class="nav-badge" data-badge="domains" hidden>0</span></a>
+      </details>
+      <a href="#settings" data-tab-target="settings"><i class="fas fa-gear"></i> Settings</a>
     </nav>
     <div class="dash-logout">
       <button id="logoutBtn" class="btn btn-ghost btn-block btn-sm"><i class="fas fa-right-from-bracket"></i> Log Out</button>
@@ -56,7 +77,7 @@
       <div style="display:flex;align-items:center;gap:14px">
         <button id="dashMenuBtn" class="dash-menu-btn" aria-label="Open menu"><i class="fas fa-bars"></i></button>
         <div>
-          <h2>Dashboard</h2>
+          <h2 style="font-size:1.25rem">L.C Digital Solution</h2>
           <p style="color:var(--text-lo);font-size:.9rem" id="adminEmail">Loading...</p>
         </div>
       </div>
@@ -67,6 +88,8 @@
 
     <!-- OVERVIEW -->
     <section data-tab-panel="overview">
+      <div class="day27"><div><h2 id="todayHead">Good day, Lazarus</h2><div class="acts"><button class="btn w27 btn-sm" onclick="openInvoiceModal(null)">New invoice</button><button class="btn w27 btn-sm" onclick="composeMail()">New email</button><button class="btn w27 btn-sm" onclick="goTab('write')">Write with AI</button><button class="btn w27 btn-sm" onclick="goTab('leads')">See my leads</button></div></div><dl><div><dt>Money in this month</dt><dd id="mIn">R0.00</dd></div><div><dt>Expenses</dt><dd id="mOut">R0.00</dd></div><div><dt>Profit</dt><dd id="mProfit">R0.00</dd></div></dl></div>
+      <div class="list" id="todayList" style="margin-bottom:26px"></div>
       <div class="kpi-grid">
         <div class="kpi-card"><div class="kpi-num" id="kpiProjects">0</div><div class="kpi-label">Total Projects</div></div>
         <div class="kpi-card"><div class="kpi-num" id="kpiReviews">0</div><div class="kpi-label">Published Reviews</div></div>
@@ -475,6 +498,31 @@
       </div>
     </section>
 
+    <section data-tab-panel="leads" style="display:none"></section>
+    <section data-tab-panel="bookings" style="display:none"></section>
+    <section data-tab-panel="reminders" style="display:none"></section>
+    <section data-tab-panel="projects" style="display:none"></section>
+    <section data-tab-panel="apps" style="display:none"></section>
+    <section data-tab-panel="ads" style="display:none"></section>
+    <section data-tab-panel="videos" style="display:none"></section>
+    <section data-tab-panel="templates" style="display:none"></section>
+    <section data-tab-panel="expenses" style="display:none"></section>
+    <section data-tab-panel="domains" style="display:none"></section>
+    <section data-tab-panel="email" style="display:none">
+      <div class="dash-panel"><div class="dash-panel-head"><h3>Email</h3><div class="acts"><button class="btn btn-ghost btn-sm" id="mailAgain">Refresh</button><button class="btn btn-primary btn-sm" id="mailNew">New email</button></div></div>
+        <div class="acts" style="margin-bottom:16px"><button class="chip27" data-mailtab="inbox" aria-pressed="true">Inbox</button><button class="chip27" data-mailtab="sent" aria-pressed="false">Sent</button></div>
+        <div class="mail" id="mailIn"><div id="mailList"></div><div id="mailRead" hidden></div></div><div id="sentList" hidden></div></div>
+    </section>
+    <section data-tab-panel="write" style="display:none">
+      <div class="dash-panel"><div class="dash-panel-head"><h3>Write with AI</h3></div><p class="sorry" id="aiOff" hidden>Claude is not connected yet. Put your Claude API key in <code>lc-app/config.php</code> as <code>claude_api_key</code>.</p>
+        <form id="wForm"><div class="form-field"><label for="wKind">What do you need?</label><select id="wKind"><option value="contract">A contract</option><option value="email">An email</option><option value="whatsapp">A WhatsApp message</option><option value="quote">A quote</option><option value="ad">An ad for my website</option><option value="other">Something else</option></select></div>
+        <div class="form-field"><label for="wAsk">Tell Claude about it</label><textarea id="wAsk" rows="6" placeholder="Example: a contract for looking after a school's website for one year, R2 500 a month, paid by the 5th."></textarea></div><button class="btn btn-primary" id="wGo" type="submit">Write it</button> <p class="inf" id="wMsg" role="status" style="margin-top:12px"></p></form>
+        <div id="wRes" hidden><div class="form-field"><label for="wOut">You can change anything here</label><textarea id="wOut" rows="18"></textarea></div><div class="acts"><button class="btn btn-primary" id="wUse" type="button">Use it</button></div><div class="form-field" style="margin-top:20px"><label for="wChange">Or ask for a change</label><input id="wChange" placeholder="Make it shorter. Add a clause about late payment."></div><button class="btn btn-ghost" id="wAgain" type="button">Change it</button></div></div>
+    </section>
+    <section data-tab-panel="site" style="display:none">
+      <div class="dash-panel"><div class="dash-panel-head"><h3>Care plans on the website</h3></div><label class="gd-check"><input type="checkbox" id="careOn"> <span>Let people sign and pay for a care plan online with Paystack</span></label><p class="inf nt" style="margin-top:10px">Off: you get their details and set it up yourself. On: they sign the agreement below, then pay with Paystack every month. Read the agreement before you switch it on.</p>
+        <div class="form-field"><label for="careTerms">The agreement they sign</label><textarea id="careTerms" rows="22"></textarea></div><button class="btn btn-primary" id="careSave">Save</button></div>
+    </section>
     <section data-tab-panel="settings" style="display:none">
       <div class="dash-panel">
         <div class="dash-panel-head">
@@ -1000,6 +1048,9 @@
   </div>
 </div>
 
+<div class="modal-overlay" id="stModal"><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="stTitle"><button class="modal-close" aria-label="Close" onclick="closeModal('stModal')">&times;</button><h3 id="stTitle" style="margin-bottom:20px"></h3><form id="stForm"></form></div></div>
+<div class="modal-overlay" id="mailModal"><div class="modal-box" role="dialog" aria-modal="true" aria-label="New email"><button class="modal-close" aria-label="Close" onclick="closeModal('mailModal')">&times;</button><h3 style="margin-bottom:20px">New email</h3><form id="mailForm"><div class="form-field"><label for="mTo">To</label><input id="mTo" name="to" required></div><div class="form-field"><label for="mSub">Subject</label><input id="mSub" name="subject" required maxlength="250"></div><div class="form-field"><label for="mBody">Message</label><textarea id="mBody" name="body" rows="12" required></textarea><p class="form-note">Your name, number and website are added at the bottom.</p></div><div class="acts" id="mFiles"></div><div class="acts" style="margin-top:14px"><button class="btn btn-primary" type="submit">Send</button><label class="btn btn-ghost">Add files<input type="file" id="mFile" multiple hidden></label></div><p class="inf" id="mMsg" role="status" style="margin-top:12px"></p></form></div></div>
+<div class="modal-overlay" id="talkModal"><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="tTitle"><button class="modal-close" aria-label="Close" onclick="closeModal('talkModal')">&times;</button><h3 id="tTitle" style="margin-bottom:16px;padding-right:40px"></h3><div id="tList"></div><form id="tForm"><div class="form-field"><label for="tBody">Write to them</label><textarea id="tBody" name="body" rows="3" required></textarea></div><button class="btn btn-primary" type="submit">Send</button><p class="inf" id="tMsg" role="status" style="margin-top:10px"></p></form></div></div>
 <script src="js/supabase-client.js?v=20261217"></script>
 <script src="js/billing-common.js?v=20261223"></script>
 <script src="js/contract-builder.js?v=20261217"></script>
@@ -1021,6 +1072,7 @@
 <script src="js/analytics.js?v=20261217"></script>
 <script src="js/health.js?v=20261217"></script>
 <script src="js/graphic-design-admin.js?v=20261217"></script>
+<script src="js/studio.js?v=2027a"></script>
 <script src="js/pdf-share.js?v=20261217"></script>
 <script src="js/legacy-pdf.js?v=20261223"></script>
 <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>

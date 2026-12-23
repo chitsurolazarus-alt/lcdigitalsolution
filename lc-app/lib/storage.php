@@ -7,6 +7,9 @@ function buckets(): array {
   return [
     'portfolio-logos' => ['public' => true, 'max' => 5 * 1048576, 'mime' => $img, 'anon_upload' => false],
     'review-photos'   => ['public' => true, 'max' => 5 * 1048576, 'mime' => $img, 'anon_upload' => false],
+    'site-media'      => ['public' => true, 'max' => 64 * 1048576, 'mime' => $img + ['video/mp4' => 'mp4', 'video/webm' => 'webm'], 'anon_upload' => false],
+    'client-files'    => ['public' => false, 'max' => 15 * 1048576, 'anon_upload' => false,
+                          'mime' => $img + ['application/pdf' => 'pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx', 'application/zip' => 'zip']],
     'shared-pdfs'     => ['public' => true, 'max' => 5 * 1048576, 'mime' => ['application/pdf' => 'pdf'], 'anon_upload' => false],
     'design-briefs'   => ['public' => false, 'max' => 10 * 1048576, 'anon_upload' => true,
                           'mime' => $img + ['application/pdf' => 'pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx', 'application/zip' => 'docx']],

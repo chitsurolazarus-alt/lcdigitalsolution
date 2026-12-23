@@ -5,7 +5,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/billing.php';
 
-const NEVER_EXPOSED = ['admin_users', 'rate_limits', 'storage_objects', 'recurring_invoice_runs'];
+const NEVER_EXPOSED = ['admin_users', 'rate_limits', 'storage_objects', 'recurring_invoice_runs', 'portal_codes'];
 const ADMIN_READ_ONLY = ['cron_runs', 'email_log', 'site_events', 'paystack_events'];
 
 function clip(?string $s, int $max): ?string { return $s === null ? null : mb_substr($s, 0, $max); }
@@ -132,7 +132,13 @@ function handle_db(array $req): array {
       if (rate_limited('pub-insert:' . $table . ':' . client_ip(), 8, 600)) throw new ApiError('Too many submissions. Please try again in a few minutes.', 429);
       $rows = isset($req['values'][0]) ? $req['values'] : [$req['values'] ?? []];
       if (count($rows) !== 1) throw new ApiError('One submission at a time, please.');
-      row_insert($table, $pol['insert']((array)$rows[0]));
+      $saved = row_insert($table, $pol['insert']((array)$rows[0]));
+      if ($table === 'messages' || $table === 'design_quote_requests') {   // every enquiry also lands on the leads board
+        require_once __DIR__ . '/site27.php';
+        $what = $table === 'messages' ? ($saved['service'] ?: 'Contact form') : 'Design: ' . implode(', ', (array)$saved['services']);
+        add_lead(['name' => $saved['name'], 'email' => $saved['email'], 'phone' => $saved['phone'], 'company' => $saved['company'] ?? null, 'source' => $table === 'messages' ? 'Contact form' : 'Design quote', 'interest' => $what, 'notes' => $saved['message'] ?? $saved['details'] ?? null]);
+        alert_me('New enquiry from ' . $saved['name'], ['Name' => $saved['name'], 'Phone' => $saved['phone'], 'Email' => $saved['email'], 'About' => $what, 'Message' => $saved['message'] ?? $saved['details'] ?? null], 'leads');
+      }
       return ['data' => null];
     }
     throw new ApiError('Please sign in again.', 401);
@@ -307,6 +313,7 @@ function before_write(string $table, array $v, ?array $old): array {
     if ($table === 'site_scans') { $v += ['sections' => new stdClass(), 'alerts' => []]; }
     if ($table === 'recurring_invoices') { $v += ['items' => []]; }
   }
+  if ($table === 'bookings') { $m = array_merge($old ?? [], $v); $v['slot_lock'] = ($m['status'] ?? 'booked') === 'cancelled' ? null : substr((string)($m['call_date'] ?? ''), 0, 10) . ' ' . ($m['call_time'] ?? ''); }
   if ($table === 'payments') {
     $m = array_merge($old ?? [], $v);
     if (empty($m['client_id'])) {
