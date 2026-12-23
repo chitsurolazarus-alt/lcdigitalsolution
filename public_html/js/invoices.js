@@ -78,7 +78,7 @@ function renderInvoices() {
       <td><strong>${esc(inv.invoice_number)}</strong>${inv.is_test ? ' <span class="pill pill-test">TEST</span>' : ""}</td>
       <td>${esc(inv.client_name)}${inv.client_company ? `<br><span class="muted" style="font-size:.78rem">${esc(inv.client_company)}</span>` : ""}</td>
       <td>${zar(inv.total)}</td>
-      <td>${zar(invoiceBalance(inv))}</td>
+      <td>${zar(invoiceBalance(inv))}${open && invoiceDue(inv).isDeposit ? `<br><span class="muted" style="font-size:.78rem">Deposit ${zar(invoiceDue(inv).now)} due</span>` : ""}</td>
       <td>${docStatusBadge(st)}</td>
       <td>${paystackBadge(inv.payment_method)}</td>
       <td class="muted">${esc(longDate(inv.issue_date))}${inv.emailed_at ? `<span class="inv-emailed"><i class="fas fa-envelope"></i> Emailed ${esc(longDate(inv.emailed_at))}</span>` : inv.last_email_error ? `<span class="ri-err">Email failed</span>` : ""}</td>
@@ -129,6 +129,9 @@ function setupInvoiceUI() {
     document.getElementById(id)?.addEventListener("input", recalculateInvoiceTotals));
   document.getElementById("invDiscountType")?.addEventListener("change", recalculateInvoiceTotals);
   document.getElementById("invClientSelect")?.addEventListener("change", onInvoiceClientPick);
+  document.getElementById("invDepositHalf")?.addEventListener("click", () => {
+    document.getElementById("invDeposit").value = r2(recalculateInvoiceTotals().total / 2); recalculateInvoiceTotals();
+  });
 }
 
 async function fillClientSelect(selectId, selectedId) {
@@ -210,6 +213,10 @@ function recalculateInvoiceTotals() {
   set("invDiscountLabel", "−" + zar(discount));
   set("invVatPctLabel", vatPct); set("invVatAmount", zar(vat));
   set("invTotal", zar(total)); set("invPaidLabel", zar(paid)); set("invBalance", zar(Math.max(0, total - paid)));
+  const due = invoiceDue({ total, amount_paid: paid, deposit_amount: parseFloat(document.getElementById("invDeposit")?.value) || 0 });
+  set("invDepositDue", zar(due.now)); set("invDepositLater", zar(due.later));
+  document.getElementById("invDepositRow").style.display = due.isDeposit ? "" : "none";
+  document.getElementById("invDepositLaterRow").style.display = due.isDeposit ? "" : "none";
   document.getElementById("invDiscountRow").style.display = discount > 0 ? "" : "none";
   document.getElementById("invVatRow").style.display = vatOn ? "" : "none";
   document.getElementById("invVatWrap").style.display = vatOn ? "" : "none";
@@ -314,6 +321,9 @@ async function saveInvoice(e) {
     return showInvoiceError("Add at least one line item with a description.");
   }
   const { subtotal, vatPct, vat, discount, total } = recalculateInvoiceTotals();
+  const deposit = r2(parseFloat(document.getElementById("invDeposit").value) || 0);
+  if (deposit < 0) return showInvoiceError("The deposit can't be less than zero.");
+  if (deposit > r2(total)) return showInvoiceError(`The deposit (${zar(deposit)}) can't be more than the total (${zar(total)}).`);
   const method = form.payment_method.value;
   if (method === "paystack" && !form.client_email.value.trim()) {
     return showInvoiceError("Paystack needs the client's email address. Add it, or choose EFT.");
@@ -331,7 +341,12 @@ async function saveInvoice(e) {
     }, document.getElementById("invClientSelect").value || existing?.client_id || null);
     let status = form.status.value;
     let paid = Number(existing?.amount_paid) || 0;
-    if (status === "paid" && paid < total) paid = total;
+    let settle = 0;   // money to record as a payment, so Billing and reports match the invoice
+    if (status === "paid" && paid + 0.005 < total) {
+      const left = r2(total - paid);
+      if (confirm(`Has the client paid the ${zar(left)} still outstanding?\n\nOK = yes, record it as an EFT payment today.\nCancel = no, keep it as outstanding.`)) settle = left;
+      else status = paid > 0 ? "partially_paid" : "sent";
+    } else if (["sent", "partially_paid", "overdue"].includes(status) && paid > 0) status = paid + 0.005 >= total ? "paid" : status === "sent" ? "partially_paid" : status;
     const payload = {
       invoice_number, client_id: clientId,
       client_name: form.client_name.value.trim(),
@@ -343,20 +358,23 @@ async function saveInvoice(e) {
       due_date: form.due_date.value || null,
       items, subtotal: r2(subtotal), vat_percent: r2(vatPct), vat_amount: r2(vat),
       discount: r2(discount), total: r2(total),
-      deposit_amount: r2(parseFloat(document.getElementById("invDeposit").value) || 0),
+      deposit_amount: deposit,
       amount_paid: r2(paid),
       payment_method: method,
       payment_terms: form.payment_terms.value.trim() || null,
       notes: form.notes.value.trim() || null,
-      status,
+      status: settle ? (paid > 0 ? "partially_paid" : "sent") : status,
     };
+    let saved = existing;
     if (isEdit) {
       const { error } = await supabase.from("invoices").update(payload).eq("id", editingInvoiceId);
       if (error) throw error;
     } else {
-      const { error } = await supabase.from("invoices").insert(payload);
+      const { data, error } = await supabase.from("invoices").insert(payload).select("*").single();
       if (error) throw error;
+      saved = data;
     }
+    if (settle) await recordPayment({ ...saved, ...payload, id: saved.id }, settle, {});
     closeModal("invoiceModal");
     await loadInvoices();
     if (typeof loadClients === "function") loadClients();
@@ -374,10 +392,29 @@ function openPaymentModal(id) {
   paymentInvoiceId = id;
   const f = document.getElementById("paymentForm"); f.reset();
   f.paid_on.value = isoToday();
-  f.amount.value = invoiceBalance(inv);
-  document.getElementById("paymentModalFor").textContent = `${inv.invoice_number} · ${inv.client_name} · balance ${zar(invoiceBalance(inv))}`;
+  const due = invoiceDue(inv);
+  f.amount.value = due.now;
+  document.getElementById("paymentBalanceDueWrap").style.display = due.isDeposit ? "" : "none";
+  document.getElementById("paymentModalFor").textContent = `${inv.invoice_number} · ${inv.client_name} · ${due.isDeposit ? `deposit ${zar(due.now)}, full balance ${zar(due.balance)}` : `balance ${zar(due.balance)}`}`;
   document.getElementById("paymentFormError").style.display = "none";
   openModal("paymentModal");
+}
+
+/* Every payment goes through here: writes the payment + receipt, then updates the invoice to match. */
+async function recordPayment(inv, amount, { method = "eft", reference = null, paidOn = null, balanceDue } = {}) {
+  const receipt = await nextDocNumber("receipt");
+  const { error } = await supabase.from("payments").insert({
+    invoice_id: inv.id, client_id: inv.client_id, amount, method, reference,
+    paid_at: new Date((paidOn || isoToday()) + "T12:00:00+02:00").toISOString(), receipt_number: receipt, is_test: !!inv.is_test,
+  });
+  if (error) throw error;
+  const newPaid = r2((Number(inv.amount_paid) || 0) + amount);
+  const upd = { amount_paid: newPaid, status: newPaid + 0.005 >= Number(inv.total) ? "paid" : "partially_paid" };
+  // Deposit just covered: its due date is done. The balance is due on the date you give, or on completion.
+  if (invoiceDue(inv).isDeposit && !invoiceDue({ ...inv, amount_paid: newPaid }).isDeposit && upd.status !== "paid") upd.due_date = balanceDue || null;
+  const { error: e2 } = await supabase.from("invoices").update(upd).eq("id", inv.id);
+  if (e2) throw e2;
+  return receipt;
 }
 
 async function savePayment(e) {
@@ -387,22 +424,15 @@ async function savePayment(e) {
   const err = document.getElementById("paymentFormError");
   const amount = r2(parseFloat(f.amount.value));
   if (!inv || !(amount > 0)) { err.textContent = "Enter an amount greater than zero."; err.style.display = "block"; return; }
+  if (amount > invoiceBalance(inv) + 0.005) { err.textContent = `That is more than the ${zar(invoiceBalance(inv))} still owed.`; err.style.display = "block"; return; }
+  const btn = f.querySelector('button[type="submit"]'); btn.disabled = true;
   try {
-    const receipt = await nextDocNumber("receipt");
-    const { error } = await supabase.from("payments").insert({
-      invoice_id: inv.id, client_id: inv.client_id, amount, method: f.method.value,
-      reference: f.reference.value.trim() || null, paid_at: new Date((f.paid_on.value || isoToday()) + "T12:00:00").toISOString(),
-      receipt_number: receipt, is_test: !!inv.is_test,
-    });
-    if (error) throw error;
-    const newPaid = r2((Number(inv.amount_paid) || 0) + amount);
-    const status = newPaid + 0.005 >= Number(inv.total) ? "paid" : "partially_paid";
-    const { error: e2 } = await supabase.from("invoices").update({ amount_paid: newPaid, status }).eq("id", inv.id);
-    if (e2) throw e2;
+    const receipt = await recordPayment(inv, amount, { method: f.method.value, reference: f.reference.value.trim() || null, paidOn: f.paid_on.value, balanceDue: f.balance_due.value });
     closeModal("paymentModal");
     await loadInvoices();
     toast(`Payment of ${zar(amount)} recorded (${receipt}).`);
   } catch (ex) { err.textContent = "Couldn't save payment: " + ex.message; err.style.display = "block"; }
+  finally { btn.disabled = false; }
 }
 
 /* ---------- ACTIONS ---------- */
@@ -410,8 +440,10 @@ async function markInvoicePaid(id) {
   const inv = INVOICES.find(x => x.id === id);
   if (!inv) return;
   if (!confirm(`Mark ${inv.invoice_number} as fully paid (${zar(invoiceBalance(inv))} outstanding)?`)) return;
-  const { error } = await supabase.from("invoices").update({ status: "paid", amount_paid: inv.total }).eq("id", id);
-  if (error) { alert(error.message); return; }
+  try {
+    if (invoiceBalance(inv) > 0) await recordPayment(inv, invoiceBalance(inv), {});
+    else { const { error } = await supabase.from("invoices").update({ status: "paid" }).eq("id", id); if (error) throw error; }
+  } catch (ex) { alert("Couldn't mark it as paid: " + ex.message); }
   await loadInvoices();
 }
 
@@ -464,7 +496,7 @@ async function viewInvoice(id) {
       ${Number(inv.discount) > 0 ? `<div class="tot-row"><span>Discount</span><span>−${zar(inv.discount)}</span></div>` : ""}
       ${Number(inv.vat_amount) > 0 ? `<div class="tot-row"><span>VAT (${inv.vat_percent}%)</span><span>${zar(inv.vat_amount)}</span></div>` : ""}
       <div class="tot-row tot-grand"><span>Total</span><span>${zar(inv.total)}</span></div>
-      ${Number(inv.deposit_amount) > 0 ? `<div class="tot-row"><span>Deposit requested</span><span>${zar(inv.deposit_amount)}</span></div>` : ""}
+      ${invoiceDue(inv).deposit > 0 ? `<div class="tot-row"><span>Deposit${invoiceDue(inv).isDeposit ? " (due now)" : " (paid)"}</span><span>${zar(inv.deposit_amount)}</span></div>` : ""}
       <div class="tot-row"><span>Paid</span><span>${zar(inv.amount_paid)}</span></div>
       <div class="tot-row"><strong>Balance due</strong><strong>${zar(invoiceBalance(inv))}</strong></div>
     </div>
@@ -482,8 +514,8 @@ async function viewInvoice(id) {
 async function downloadInvoicePDF(id) {
   const inv = INVOICES.find(x => x.id === id);
   if (!inv) return;
-  const settings = await getBusinessSettings();
-  await generateInvoicePDF(inv, settings);
+  try { await saveInvoicePdf("invoice-pdf", { invoice_id: inv.id }); }
+  catch (e) { alert("Couldn't create the PDF: " + e.message); }
 }
 
 /* ---------- invoice straight from a signed contract ---------- */
@@ -509,7 +541,7 @@ async function invoiceFromContract(contractId) {
       issue_date: isoToday(), due_date: due.toISOString().slice(0, 10),
       items: [{ description: desc, quantity: 1, unit_price: amount }],
       subtotal: r2(amount), vat_percent: vatPct, vat_amount: vat, discount: 0, total: r2(amount + vat),
-      deposit_amount: Number(c.deposit_amount) || 0, payment_method: c.payment_method || "eft",
+      deposit_amount: 0, payment_method: c.payment_method || "eft",
       source: "contract", status: "sent", is_test: !!c.is_test,
       notes: `Raised from contract ${c.contract_number || ""}`.trim(),
     }).select("*").single();

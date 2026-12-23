@@ -739,7 +739,8 @@
           <div class="form-field" style="margin-bottom:0"><label>Discount</label>
             <div style="display:flex;gap:8px"><input type="number" id="invDiscount" value="0" min="0" step="0.01" aria-label="Discount amount">
             <select id="invDiscountType" aria-label="Discount type" style="max-width:84px"><option value="amount">R</option><option value="percent">%</option></select></div></div>
-          <div class="form-field" style="margin-bottom:0"><label>Deposit requested (R)</label><input type="number" id="invDeposit" value="0" min="0" step="0.01"></div>
+          <div class="form-field" style="margin-bottom:0"><label>Deposit requested (R) <span class="muted" style="font-weight:400">(0 = none)</span></label>
+            <div style="display:flex;gap:8px"><input type="number" id="invDeposit" value="0" min="0" step="0.01"><button type="button" class="btn btn-ghost btn-sm" id="invDepositHalf" title="Set the deposit to half of the total">50%</button></div></div>
         </div>
         <div class="form-field" id="invVatWrap" style="display:none"><label>VAT %</label><input type="number" id="invVatPercent" value="15" min="0" max="100" step="0.01"></div>
         <div class="tot-row"><span>Subtotal</span><span id="invSubtotal">R 0.00</span></div>
@@ -748,6 +749,8 @@
         <div class="tot-row tot-grand"><span>Total</span><span id="invTotal">R 0.00</span></div>
         <div class="tot-row"><span>Amount paid</span><span id="invPaidLabel">R 0.00</span></div>
         <div class="tot-row"><strong>Balance due</strong><strong id="invBalance">R 0.00</strong></div>
+        <div class="tot-row" id="invDepositRow" style="display:none"><strong>Deposit due now</strong><strong id="invDepositDue">R 0.00</strong></div>
+        <div class="tot-row" id="invDepositLaterRow" style="display:none"><span>Balance after deposit</span><span id="invDepositLater">R 0.00</span></div>
       </div>
 
       <div class="form-field" style="margin-top:14px"><label>Notes</label><textarea name="notes" style="min-height:64px"></textarea></div>
@@ -914,6 +917,7 @@
         <div class="form-field"><label>Method</label><select name="method"><option value="eft">EFT</option><option value="cash">Cash</option><option value="other">Other</option></select></div>
         <div class="form-field"><label>Reference</label><input type="text" name="reference"></div>
       </div>
+      <div class="form-field" id="paymentBalanceDueWrap" style="display:none"><label>Balance due date <span class="muted" style="font-weight:400">(blank = on completion)</span></label><input type="date" name="balance_due"></div>
       <p class="form-error" id="paymentFormError" style="display:none"></p>
       <button type="submit" class="btn btn-primary btn-block">Save payment</button>
     </form>
@@ -997,17 +1001,17 @@
 </div>
 
 <script src="js/supabase-client.js?v=20261217"></script>
-<script src="js/billing-common.js?v=20261217"></script>
+<script src="js/billing-common.js?v=20261223"></script>
 <script src="js/contract-builder.js?v=20261217"></script>
 <script src="js/auth.js?v=20261217"></script>
 <script src="js/dashboard.js?v=20261217"></script>
-<script src="js/invoices.js?v=20261217"></script>
+<script src="js/invoices.js?v=20261223"></script>
 <script src="js/contracts.js?v=20261217"></script>
 <script src="js/settings.js?v=20261217"></script>
 <script src="js/clients.js?v=20261217"></script>
 <script src="js/subscriptions.js?v=20261217"></script>
 <script src="js/client-picker.js?v=20261217"></script>
-<script src="js/billing.js?v=20261217"></script>
+<script src="js/billing.js?v=20261223"></script>
 <script src="js/payments.js?v=20261217"></script>
 <script src="js/recurring.js?v=20261217"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -1018,7 +1022,7 @@
 <script src="js/health.js?v=20261217"></script>
 <script src="js/graphic-design-admin.js?v=20261217"></script>
 <script src="js/pdf-share.js?v=20261217"></script>
-<script src="js/legacy-pdf.js?v=20261217"></script>
+<script src="js/legacy-pdf.js?v=20261223"></script>
 <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
 <!-- PDF generation (admin only) -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>

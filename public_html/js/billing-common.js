@@ -14,7 +14,26 @@ function esc(str) {
   return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
 }
 function r2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
-function isoToday() { return new Date().toISOString().slice(0, 10); }
+function isoToday() { return new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Johannesburg" }); }   // SA date, also between midnight and 02:00
+/* What the client must pay right now. Mirrors invoice_due() in lc-app/lib/bootstrap.php: a deposit counts only when it is less than the total. */
+function invoiceDue(i) {
+  const total = r2(i.total), paid = r2(i.amount_paid);
+  let deposit = r2(i.deposit_amount); if (deposit <= 0 || deposit >= total) deposit = 0;
+  const balance = Math.max(0, r2(total - paid)), isDeposit = deposit > 0 && paid + 0.005 < deposit;
+  const now = isDeposit ? r2(deposit - paid) : balance;
+  return { total, paid, deposit, balance, isDeposit, now, later: r2(balance - now) };
+}
+/* The invoice PDF is drawn by the server, so the one you download, the one the client downloads and the one that is emailed are identical. */
+async function saveInvoicePdf(fn, body) {
+  const r = await callFn(fn, body);
+  const bin = atob(r.pdf_base64), bytes = new Uint8Array(bin.length);
+  for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+  const blob = new Blob([bytes], { type: "application/pdf" });
+  await savePdf({
+    output: () => blob,
+    save: (name) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); },
+  }, r.filename);
+}
 /* "24 October 2026, 23:01 SAST" */
 function longDateTime(s) {
   if (!s) return "";

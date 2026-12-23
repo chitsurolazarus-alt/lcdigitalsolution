@@ -65,7 +65,7 @@ function computeBilling(data, today) {
   for (const r of rows.values()) {
     // ---- what is still owed ----
     const openInvoices = r.invoices.filter(i => !["draft", "cancelled", "paid"].includes(i.status) && money2(Number(i.total) - Number(i.amount_paid)) > 0.005);
-    openInvoices.forEach(i => r.open.push({ kind: "invoice", id: i.id, ref: i.invoice_number, due: isDateStr(i.due_date) ? String(i.due_date).slice(0, 10) : null, amount: money2(Number(i.total) - Number(i.amount_paid)), token: i.token, linkPage: "invoice.html" }));
+    openInvoices.forEach(i => r.open.push({ kind: "invoice", id: i.id, ref: i.invoice_number, due: isDateStr(i.due_date) ? String(i.due_date).slice(0, 10) : null, amount: invoiceDue(i).now, balance: invoiceDue(i).balance, token: i.token, linkPage: "invoice.html" }));
 
     let failedContract = null;
     r.contracts.forEach(c => {

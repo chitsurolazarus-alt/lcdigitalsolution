@@ -41,7 +41,8 @@ function fn_paystack_init(array $b): array {
     if (!$r) throw new ApiError('Invoice not found.', 404);
     $i = decode_row('invoices', $r);
     if ($i['payment_method'] !== 'paystack') throw new ApiError('This invoice is payable by EFT.', 400);
-    $bal = money2($i['total'] - $i['amount_paid']);
+    $due = invoice_due($i);
+    $bal = ($b['pay'] ?? '') === 'full' ? $due['balance'] : $due['now'];   // deposit first, unless the client chose to pay everything
     if ($bal <= 0 || in_array($i['status'], ['paid', 'cancelled'], true)) throw new ApiError('Nothing left to pay on this invoice.', 400);
     if (!$i['client_email']) throw new ApiError('No client email on this invoice.', 400);
     q('UPDATE invoices SET paystack_reference = ? WHERE id = ?', [$ref, $i['id']]);
@@ -204,8 +205,10 @@ function paystack_webhook(string $raw, string $sig): array {
         }
       } catch (Throwable $e) { log_error($e); }
       if ($invoiceId) {
-        $inv = q_one('SELECT total, amount_paid FROM invoices WHERE id = ?', [$invoiceId]);
-        if ($inv) { $paid = money2((float)$inv['amount_paid'] + $amount); q('UPDATE invoices SET amount_paid = ?, status = ?, updated_at = ? WHERE id = ?', [$paid, $paid >= (float)$inv['total'] ? 'paid' : 'partially_paid', now_db(), $invoiceId]); }
+        $inv = q_one('SELECT total, amount_paid, deposit_amount FROM invoices WHERE id = ?', [$invoiceId]);
+        if ($inv) { $paid = money2((float)$inv['amount_paid'] + $amount); q('UPDATE invoices SET amount_paid = ?, status = ?, updated_at = ? WHERE id = ?', [$paid, $paid + 0.005 >= (float)$inv['total'] ? 'paid' : 'partially_paid', now_db(), $invoiceId]);
+          // deposit just covered: its due date is done, the balance is now due on completion (until a new date is set)
+          if (invoice_due($inv)['is_deposit'] && !invoice_due(['amount_paid' => $paid] + $inv)['is_deposit']) q('UPDATE invoices SET due_date = NULL WHERE id = ?', [$invoiceId]); }
       }
       if ($contractId) q("UPDATE contracts SET subscription_status = 'active', paystack_customer_code = ? WHERE id = ? AND billing_type = 'recurring' AND subscription_status IN ('pending','attention')", [$d['customer']['customer_code'] ?? null, $contractId]);
       after_write('payments', null, $p);

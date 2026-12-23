@@ -25,7 +25,7 @@ function fn_billing_alerts(array $b, string $actor): array {
   };
   $openInvoiceContracts = [];
   foreach (decode_rows('invoices', q_all("SELECT * FROM invoices WHERE status IN ('sent','partially_paid','overdue')")) as $i) {
-    $bal = money2($i['total'] - $i['amount_paid']);
+    $bal = invoice_due($i)['now'];
     if ($bal <= 0.005 || !is_date_str($i['due_date'])) continue;
     if ($i['contract_id']) $openInvoiceContracts[$i['contract_id']] = true;
     $d = substr($i['due_date'], 0, 10); $n = day_diff($d, $today);

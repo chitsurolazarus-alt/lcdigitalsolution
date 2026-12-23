@@ -150,6 +150,18 @@ function rate_limited(string $bucket, int $limit, int $windowSec): bool {
 
 /* ------------------------------------------------------------------ misc ------------------------------------------------------------------ */
 function money2($n): float { return round((float)$n + 0.0, 2); }
+/**
+ * What the client must pay on an invoice right now. The ONE rule used by the PDF, email, client page, Paystack and alerts
+ * (invoiceDue() in js/billing-common.js mirrors it). A deposit counts only when it is less than the total.
+ */
+function invoice_due(array $i): array {
+  $total = money2($i['total'] ?? 0); $paid = money2($i['amount_paid'] ?? 0); $dep = money2($i['deposit_amount'] ?? 0);
+  if ($dep <= 0 || $dep >= $total) $dep = 0.0;
+  $bal = max(0.0, money2($total - $paid));
+  $isDep = $dep > 0 && $paid + 0.005 < $dep;
+  $now = $isDep ? money2($dep - $paid) : $bal;
+  return ['total' => $total, 'paid' => $paid, 'deposit' => $dep, 'balance' => $bal, 'is_deposit' => $isDep, 'now' => $now, 'later' => money2($bal - $now)];
+}
 function cents($n): int { return (int)round((float)$n * 100); }
 function audit(string $actor, string $action, string $type, string $id, $detail = null, ?string $reason = null): void {
   q('INSERT INTO admin_audit (id, actor, action, target_type, target_id, reason, detail, created_at) VALUES (?,?,?,?,?,?,?,?)',

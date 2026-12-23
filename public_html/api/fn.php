@@ -12,6 +12,15 @@ api(function () {
     if (rate_limited('psinit:' . client_ip(), 20, 600)) throw new ApiError('Too many requests. Please wait a few minutes.', 429);
     return fn_paystack_init($b);
   }
+  if ($name === 'invoice-pdf-public') {   // the token is the secret
+    if (rate_limited('invpdf:' . client_ip(), 30, 600)) throw new ApiError('Too many requests. Please wait a few minutes.', 429);
+    require_once APP_DIR . '/lib/invoicing.php';
+    $t = (string)($b['token'] ?? '');
+    $r = $t === '' ? null : q_one("SELECT * FROM invoices WHERE token = ? AND status <> 'draft'", [$t]);
+    if (!$r) throw new ApiError('Invoice not found.', 404);
+    $inv = decode_row('invoices', $r);
+    return ['pdf_base64' => base64_encode(render_invoice_pdf($inv, settings())), 'filename' => invoice_filename($inv)];
+  }
   $who = require_admin()['email'];
   switch ($name) {
     case 'paystack-plan': return fn_paystack_plan($b);
@@ -33,7 +42,8 @@ api(function () {
       require_once APP_DIR . '/lib/invoicing.php';
       $r = q_one('SELECT * FROM invoices WHERE id = ?', [(string)($b['invoice_id'] ?? '')]);
       if (!$r) throw new ApiError('Invoice not found.', 404);
-      return ['pdf_base64' => base64_encode(render_invoice_pdf(decode_row('invoices', $r), settings()))];
+      $inv = decode_row('invoices', $r);
+      return ['pdf_base64' => base64_encode(render_invoice_pdf($inv, settings())), 'filename' => invoice_filename($inv)];
     case 'email-status':
       require_once APP_DIR . '/lib/mailer.php';
       $last = q_one("SELECT * FROM cron_runs WHERE job = 'daily' ORDER BY started_at DESC LIMIT 1");

@@ -4,8 +4,7 @@
    Contract:  letterhead · title + reference · parties · summary table ·
               numbered clauses (payment schedule rendered as a TABLE) ·
               signature blocks for BOTH parties · e-signature record · bank box (EFT only)
-   Invoice:   letterhead · bill-to + status · items table · totals · terms
-              (worded from the real due date) · payment instructions
+   Invoice:   drawn by the server (lc-app/lib/invoicing.php) so every copy is identical
    Both:      long dates ("11 November 2026"), "Page X of Y" on every page,
               compressed PDF + down-scaled signature images (small files).
 
@@ -291,108 +290,6 @@ function bankLinesOf(s) {
     s.bank_branch_code && "Branch code: " + s.bank_branch_code,
     s.bank_swift_code && "Swift: " + s.bank_swift_code,
   ].filter(Boolean);
-}
-
-/* ==========================================================
-   INVOICE
-   ========================================================== */
-function pdfInvoiceStatus(inv) {
-  const st = String(inv.status || "").toLowerCase();
-  const today = new Date().toISOString().slice(0, 10);
-  if ((st === "sent" || st === "partially_paid") && inv.due_date && String(inv.due_date).slice(0, 10) < today) return "OVERDUE";
-  return st.replace(/_/g, " ").toUpperCase();
-}
-
-async function generateInvoicePDF(inv, s) {
-  if (!window.jspdf || !window.jspdf.jsPDF) { alert("PDF library not loaded."); return; }
-  s = s || {};
-  const doc = newDoc();
-  const pageW = doc.internal.pageSize.getWidth();
-  const margin = PDF_MARGIN;
-
-  const info = await loadImageInfo(s.logo_url || "assets/lc-global-holdings-logo.jpg");
-  let y = drawDocHeader(doc, s, "INVOICE", [
-    "Invoice: " + (inv.invoice_number || ""),
-    "Issued: " + longDate(inv.issue_date),
-    inv.due_date ? "Due: " + longDate(inv.due_date) : null,
-  ].filter(Boolean), info);
-
-  // Bill-to (left) + status chip (right)
-  doc.setFont("helvetica", "bold"); doc.setFontSize(8); doc.setTextColor(...MUTED);
-  doc.text("BILL TO", margin, y);
-  doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(...INK);
-  let by = y + 15;
-  doc.text(String(inv.client_name || ""), margin, by); by += 14;
-  doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(60, 66, 82);
-  [inv.client_company, inv.client_email, inv.client_phone].filter(Boolean).forEach((l) => { doc.text(String(l), margin, by); by += 12.5; });
-  if (inv.client_address) doc.splitTextToSize(String(inv.client_address), pageW / 2 - margin).forEach((l) => { doc.text(l, margin, by); by += 12.5; });
-
-  const st = pdfInvoiceStatus(inv);
-  const chipCol = st === "PAID" ? [22, 163, 74] : st === "OVERDUE" ? [220, 38, 38] : ACCENT;
-  doc.setFont("helvetica", "bold"); doc.setFontSize(9);
-  const chipW = doc.getTextWidth(st) + 24;
-  doc.setFillColor(...chipCol); doc.roundedRect(pageW - margin - chipW, y + 6, chipW, 20, 10, 10, "F");
-  doc.setTextColor(255, 255, 255); doc.text(st, pageW - margin - chipW / 2, y + 19, { align: "center" });
-  y = Math.max(by, y + 30) + 10;
-
-  // Items
-  doc.autoTable({
-    startY: y,
-    head: [["Description", "Qty", "Unit price", "Line total"]],
-    body: (inv.items || []).map((it) => [it.description || "", String(it.quantity), formatMoney(it.unit_price), formatMoney((it.quantity || 0) * (it.unit_price || 0))]),
-    theme: "striped",
-    styles: { font: "helvetica", fontSize: 9, cellPadding: 7, lineColor: LINE, textColor: [30, 34, 46] },
-    headStyles: { fillColor: ACCENT, textColor: 255, fontStyle: "bold" },
-    alternateRowStyles: { fillColor: SOFT },
-    columnStyles: { 0: { cellWidth: "auto" }, 1: { halign: "right", cellWidth: 46 }, 2: { halign: "right", cellWidth: 90 }, 3: { halign: "right", cellWidth: 90 } },
-    margin: { left: margin, right: margin, top: 50, bottom: 60 },
-  });
-
-  // Totals
-  let ty = ensureSpace(doc, doc.lastAutoTable.finalY + 18, 120);
-  const labelX = pageW - 235;
-  const row = (label, val, bold, size) => {
-    doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(size || 10); doc.setTextColor(...INK);
-    doc.text(label, labelX, ty); doc.text(val, pageW - margin, ty, { align: "right" }); ty += 16;
-  };
-  row("Subtotal", formatMoney(inv.subtotal));
-  if (Number(inv.discount) > 0) row("Discount", "- " + formatMoney(inv.discount));
-  if (Number(inv.vat_amount) > 0) row(`VAT (${inv.vat_percent}%)`, formatMoney(inv.vat_amount));
-  row("Total", formatMoney(inv.total), true, 11);
-  if (Number(inv.amount_paid) > 0) row("Paid", "- " + formatMoney(inv.amount_paid));
-  const balance = Math.max(0, (Number(inv.total) || 0) - (Number(inv.amount_paid) || 0));
-  doc.setFillColor(...ACCENT); doc.roundedRect(labelX - 10, ty - 13, pageW - margin - labelX + 10, 24, 5, 5, "F");
-  doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(255, 255, 255);
-  doc.text("BALANCE DUE", labelX, ty + 3); doc.text(formatMoney(balance), pageW - margin - 8, ty + 3, { align: "right" });
-  ty += 34;
-
-  // Notes + terms (terms are re-worded from the real due date)
-  const terms = effectiveTerms(inv.payment_terms || s.payment_terms || "", inv.due_date);
-  if (inv.notes || terms) {
-    ty = ensureSpace(doc, ty, 50);
-    ty = sectionTitle(doc, "Notes & terms", ty);
-    doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(60, 66, 82);
-    [inv.notes, terms].filter(Boolean).forEach((t) => doc.splitTextToSize(String(t), pageW - margin * 2).forEach((l) => { ty = ensureSpace(doc, ty, 12); doc.text(l, margin, ty); ty += 12; }));
-    ty += 8;
-  }
-
-  // How to pay
-  const method = inv.payment_method || "eft";
-  if (method === "eft" && s.bank_account_number) {
-    const lines = [...bankLinesOf(s), { t: "Payment reference: " + (inv.invoice_number || ""), b: true }];
-    const h = 30 + lines.length * 12.5 + 4;
-    ty = ensureSpace(doc, ty, h + 10);
-    infoBox(doc, margin, ty, pageW - margin * 2, "Please make payment to", lines);
-  } else if (method === "paystack" && balance > 0) {
-    ty = ensureSpace(doc, ty, 60);
-    const url = inv.token && typeof pageUrl === "function" ? pageUrl("invoice.html", { token: inv.token }) : "";
-    const lines = ["Pay securely online by card with Paystack.", url ? { t: url, m: true } : null];
-    const h = infoBox(doc, margin, ty, pageW - margin * 2, "Pay online", lines);
-    if (url) doc.link(margin, ty, pageW - margin * 2, h, { url });
-  }
-
-  drawDocFooter(doc, s, inv.invoice_number);
-  await savePdf(doc, pdfFileName([inv.invoice_number || "invoice", inv.client_name, String(inv.issue_date || "").slice(0, 10)]));
 }
 
 /* ==========================================================
