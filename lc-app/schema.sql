@@ -604,3 +604,47 @@ CREATE TABLE IF NOT EXISTS portal_codes (
   tries INT NOT NULL DEFAULT 0,
   expires_at DATETIME(6) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Live chat on the website
+CREATE TABLE IF NOT EXISTS chat_threads (
+  id CHAR(36) PRIMARY KEY,
+  token_hash CHAR(64) NOT NULL,
+  name VARCHAR(160) NULL,
+  contact VARCHAR(255) NULL,
+  page VARCHAR(200) NULL,
+  human TINYINT(1) NOT NULL DEFAULT 0,
+  unread INT NOT NULL DEFAULT 0,
+  last_text VARCHAR(300) NULL,
+  last_who VARCHAR(10) NULL,
+  last_at DATETIME(6) NULL,
+  seen_at DATETIME(6) NULL,
+  admin_seen_at DATETIME(6) NULL,
+  created_at DATETIME(6) NULL,
+  updated_at DATETIME(6) NULL,
+  UNIQUE KEY ct_token (token_hash),
+  KEY ct_last (last_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  thread_id CHAR(36) NOT NULL,
+  who VARCHAR(10) NOT NULL,
+  body TEXT NOT NULL,
+  created_at DATETIME(6) NOT NULL,
+  KEY cm_thread (thread_id, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Phones and computers that get notifications
+CREATE TABLE IF NOT EXISTS push_subs (
+  id CHAR(36) PRIMARY KEY,
+  thread_id CHAR(36) NULL,
+  endpoint TEXT NOT NULL,
+  endpoint_hash CHAR(64) NOT NULL,
+  p256dh VARCHAR(120) NOT NULL,
+  auth VARCHAR(40) NOT NULL,
+  label VARCHAR(120) NULL,
+  created_at DATETIME(6) NULL,
+  updated_at DATETIME(6) NULL,
+  UNIQUE KEY ps_endpoint (endpoint_hash),
+  KEY ps_thread (thread_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

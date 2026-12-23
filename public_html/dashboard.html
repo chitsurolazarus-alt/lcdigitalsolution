@@ -17,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="css/style.css?v=20261217">
-<link rel="stylesheet" href="css/studio.css?v=2027a">
+<link rel="stylesheet" href="css/studio.css?v=2027c">
 <script>(function(){try{var t=localStorage.getItem('lc-theme');if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}document.documentElement.setAttribute('data-theme',t)}catch(e){document.documentElement.setAttribute('data-theme','dark')}})();</script>
 </head>
 <body>
@@ -29,6 +29,7 @@
     <nav class="dash-nav">
       <a href="#overview" data-tab-target="overview" class="active"><i class="fas fa-gauge"></i> Today</a>
       <details open><summary>Customers</summary>
+      <a href="#chat" data-tab-target="chat"><i class="fas fa-comments"></i> Live chat <span class="nav-badge red" id="chatBadge" hidden>0</span></a>
       <a href="#leads" data-tab-target="leads"><i class="fas fa-user-plus"></i> Leads <span class="nav-badge" data-badge="leads" hidden>0</span></a>
       <a href="#bookings" data-tab-target="bookings"><i class="fas fa-phone"></i> Booked calls <span class="nav-badge" data-badge="bookings" hidden>0</span></a>
       <a href="#email" data-tab-target="email"><i class="fas fa-inbox"></i> Email</a>
@@ -89,6 +90,7 @@
     <!-- OVERVIEW -->
     <section data-tab-panel="overview">
       <div class="day27"><div><h2 id="todayHead">Good day, Lazarus</h2><div class="acts"><button class="btn w27 btn-sm" onclick="openInvoiceModal(null)">New invoice</button><button class="btn w27 btn-sm" onclick="composeMail()">New email</button><button class="btn w27 btn-sm" onclick="goTab('write')">Write with AI</button><button class="btn w27 btn-sm" onclick="goTab('leads')">See my leads</button></div></div><dl><div><dt>Money in this month</dt><dd id="mIn">R0.00</dd></div><div><dt>Expenses</dt><dd id="mOut">R0.00</dd></div><div><dt>Profit</dt><dd id="mProfit">R0.00</dd></div></dl></div>
+      <div class="it bell27" data-bell="mini" hidden></div>
       <div class="list" id="todayList" style="margin-bottom:26px"></div>
       <div class="kpi-grid">
         <div class="kpi-card"><div class="kpi-num" id="kpiProjects">0</div><div class="kpi-label">Total Projects</div></div>
@@ -508,6 +510,13 @@
     <section data-tab-panel="templates" style="display:none"></section>
     <section data-tab-panel="expenses" style="display:none"></section>
     <section data-tab-panel="domains" style="display:none"></section>
+    <section data-tab-panel="chat" style="display:none">
+      <div class="dash-panel"><div class="dash-panel-head"><h3>Live chat</h3></div>
+        <div class="it bell27" data-bell="full"></div>
+        <div class="mail" id="chatWrap"><div id="chatList"><p class="sorry">Loading...</p></div>
+          <div id="chatOne" hidden><button type="button" class="btn btn-ghost btn-sm" id="chatBack">All chats</button><div class="it" id="chatHead"></div><div id="chatLog" aria-live="polite"></div>
+            <form id="chatForm"><label for="chatText" class="sr27">Your answer</label><textarea id="chatText" rows="2" maxlength="4000" placeholder="Type your answer" required></textarea><button class="btn btn-primary" type="submit">Send</button></form><p class="inf" id="chatHow" role="status"></p></div></div></div>
+    </section>
     <section data-tab-panel="email" style="display:none">
       <div class="dash-panel"><div class="dash-panel-head"><h3>Email</h3><div class="acts"><button class="btn btn-ghost btn-sm" id="mailAgain">Refresh</button><button class="btn btn-primary btn-sm" id="mailNew">New email</button></div></div>
         <div class="acts" style="margin-bottom:16px"><button class="chip27" data-mailtab="inbox" aria-pressed="true">Inbox</button><button class="chip27" data-mailtab="sent" aria-pressed="false">Sent</button></div>
@@ -1054,7 +1063,7 @@
 <script src="js/supabase-client.js?v=20261217"></script>
 <script src="js/billing-common.js?v=20261223"></script>
 <script src="js/contract-builder.js?v=20261217"></script>
-<script src="js/auth.js?v=20261217"></script>
+<script src="js/auth.js?v=2027c"></script>
 <script src="js/dashboard.js?v=20261217"></script>
 <script src="js/invoices.js?v=20261223"></script>
 <script src="js/contracts.js?v=20261217"></script>
@@ -1072,7 +1081,8 @@
 <script src="js/analytics.js?v=20261217"></script>
 <script src="js/health.js?v=20261217"></script>
 <script src="js/graphic-design-admin.js?v=20261217"></script>
-<script src="js/studio.js?v=2027a"></script>
+<script src="js/studio.js?v=2027c"></script>
+<script src="js/live.js?v=2027c"></script>
 <script src="js/pdf-share.js?v=20261217"></script>
 <script src="js/legacy-pdf.js?v=20261223"></script>
 <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>

@@ -1,6 +1,7 @@
 <?php
 // Scheduled jobs (replaces Supabase pg_cron). Set up in cPanel → Cron Jobs:
 //   daily  (07:00 SAST):  /usr/local/bin/php /home/<user>/lc-app/cron.php daily
+//   watch  (every 5 min):  /usr/local/bin/php /home/<user>/lc-app/cron.php watch     (phone notification for new emails)
 //   weekly (Mon 06:00):   /usr/local/bin/php /home/<user>/lc-app/cron.php weekly
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
@@ -19,6 +20,8 @@ $step = function (string $name, callable $fn) use (&$notes, &$failed) {
   try { $r = $fn(); $notes[] = "$name: " . (is_string($r) ? $r : 'ok'); }
   catch (Throwable $e) { $failed = true; log_error($e); $notes[] = "$name: FAILED (" . $e->getMessage() . ')'; }
 };
+
+if ($job === 'watch') $step('new emails', function () { schema_map(); require_once __DIR__ . '/lib/chat.php'; return mail_watch(); });
 
 if ($job === 'daily') {
   $step('recurring invoices', function () {
@@ -41,6 +44,9 @@ if ($job === 'daily') {
   $step('cleanup', function () {
     q('DELETE FROM rate_limits WHERE window_start < ?', [gmdate('Y-m-d H:i:s', time() - 86400)]);
     q('DELETE FROM portal_codes WHERE expires_at < ?', [now_db()]);
+    $old = gmdate('Y-m-d H:i:s', time() - 180 * 86400);   // chats are kept for six months
+    foreach (['chat_messages', 'push_subs'] as $t) q("DELETE FROM $t WHERE thread_id IN (SELECT id FROM chat_threads WHERE last_at < ?)", [$old]);
+    q('DELETE FROM chat_threads WHERE last_at < ?', [$old]);
     foreach (glob(__DIR__ . '/cache/sessions/sess_*') ?: [] as $f) if (filemtime($f) < time() - 2 * 86400) @unlink($f);
     return 'ok';
   });
@@ -65,4 +71,5 @@ if ($job === 'weekly') {
 }
 
 q('UPDATE cron_runs SET finished_at = ?, status = ?, message = ? WHERE id = ?', [now_db(), $failed ? 'failed' : 'ok', mb_substr(implode('; ', $notes), 0, 2000), $runId]);
+if ($job === 'watch' && !$failed) q('DELETE FROM cron_runs WHERE id = ?', [$runId]);   // runs every few minutes, so only problems are kept
 echo implode("\n", $notes), "\n";

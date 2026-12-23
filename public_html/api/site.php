@@ -13,7 +13,16 @@ api(function () {
     case 'ad': return ad_hit($b);
     case 'check': return free_check($b);
     case 'book': return book_call($b);
-    case 'chat': return assistant_chat($b);
+    case 'chat': case 'chat-poll': case 'chat-human': case 'chat-details': case 'chat-push': case 'chat-key':
+      require_once APP_DIR . '/lib/chat.php';
+      switch ($do) {
+        case 'chat': return chat_say($b);
+        case 'chat-poll': return chat_poll($b);
+        case 'chat-human': return chat_human($b);
+        case 'chat-details': return chat_details($b);
+        case 'chat-key': return ['key' => push_key()['public']];
+        default: push_save((array)($b['sub'] ?? []), chat_mine($b)['id'], 'visitor'); return ['ok' => true];
+      }
     case 'care': return care_join($b);
   }
   throw new ApiError('Unknown action.', 404);

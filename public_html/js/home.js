@@ -224,7 +224,7 @@ content.then((c) => {
   $('h3', ad).textContent = a.title; $('p', ad).textContent = a.body || ''; const b = $('.in2 a', ad); if (a.button_text && safe(a.button_link)) { b.textContent = a.button_text; b.href = a.button_link; if (/^https?:/.test(a.button_link)) { b.target = '_blank'; b.rel = 'noopener'; } } else b.remove();
   const hit = (kind) => { if (!PREVIEW) API('site.php?do=ad', { id: a.id, kind }).catch(() => {}); }, hide = () => { ad.hidden = true; v?.pause(); };
   const show = () => { seen = true; try { sessionStorage.setItem('lc-ad', a.id); } catch (e) {} ad.hidden = false; if (v && !calm.matches) v.play().catch(() => {}); hit('view'); };
-  const busy = () => $('dialog[open]') || !$('#chat').hidden || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '') && document.activeElement.type !== 'range' || $('#load');
+  const busy = () => $('dialog[open]') || window.lcChat?.isOpen || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '') && document.activeElement.type !== 'range' || $('#load');
   const wait = Math.max(3, a.delay_seconds || 35); setInterval(() => { if (!document.hidden && !seen && ++sec >= wait && !busy()) show(); }, 1000); $('.adx', ad).onclick = hide; b.addEventListener('click', () => { hit('click'); hide(); });
 });
 /* ---- glowing pixel trail ---- */
@@ -235,16 +235,4 @@ if (!calm.matches) {
   addEventListener('pointermove', (e) => add(e.clientX, e.clientY), { passive: true }); addEventListener('touchmove', (e) => { const t = e.touches[0]; if (t) add(t.clientX, t.clientY); }, { passive: true }); addEventListener('pointerdown', (e) => add(e.clientX, e.clientY, 14), { passive: true });
 }
 
-/* ---- AI assistant ---- */
-{
-  const box = $('#chat'), log = $('#log'), inp = $('#say input'), hist = []; let sample = null, busy = false, off = false;
-  const canned = (q) => { q = q.toLowerCase(); if (/care|month|maint|look after/.test(q)) return 'Our care plans are R299, R599 and R1 199 a month. All of them include your own web address, hosting, backups and security updates. Would you like changes made every month too?'; if (/host/.test(q)) return 'Hosting starts at R99 a month for one website, R249 for up to 3, and R499 for up to 10. SSL and backups are included. Which one suits you?'; if (/logo|design|flyer|profile/.test(q)) return 'Yes, we design logos, flyers, social media posts and company profiles. The price depends on the job. May I have your name and WhatsApp number so Lazarus can send you a quote?'; if (/how long|days|when|time/.test(q)) return 'A one-page website takes 5 to 7 days, a Growth website 10 to 14 days, and a Premium website 3 to 4 weeks.'; if (/price|cost|much|r1|cheap|website/.test(q)) return 'Websites start at R1 500 for one page. Growth is R5 999 for up to 6 pages, and Premium is R11 999 with your own dashboard. What kind of business is it for?'; return 'I can help with prices, hosting, design and how long things take. You can also talk to Lazarus on WhatsApp at 076 095 0954.'; };
-  const add = (t, me) => { const d = document.createElement('div'); d.className = 'msg' + (me ? ' me' : ''); d.textContent = t; log.append(d); log.scrollTop = 1e9; return d; };
-  content.then((c) => { sample = !!(c && c.assistant); });
-  const send = async (q) => { q = q.trim(); if (!q || busy) return; busy = true; $('#quick').hidden = true; add(q, true); hist.push({ role: 'user', content: q }); const d = add(''); d.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>'; let a = '';
-    if (sample && !off) try { a = (await API('site.php?do=chat', { messages: hist.slice(-9) })).text; } catch (e) { off = true; }
-    if (!a) { await new Promise((r) => setTimeout(r, 700)); a = canned(q); } d.textContent = a; hist.push({ role: 'assistant', content: a }); log.scrollTop = 1e9; busy = false; };
-  $('#ask').onclick = () => { box.hidden = !box.hidden; if (!box.hidden && !log.children.length) add('Hi! I am the L.C assistant. Ask me about websites, design, hosting or prices.'); if (!box.hidden && matchMedia('(pointer: fine)').matches) inp.focus(); };
-  $('#chat header button').onclick = () => { box.hidden = true; }; $('#say').addEventListener('submit', (e) => { e.preventDefault(); const q = inp.value; inp.value = ''; send(q); }); $('#quick').onclick = (e) => { const b = e.target.closest('button'); if (b) send(b.textContent); };
-}
 }

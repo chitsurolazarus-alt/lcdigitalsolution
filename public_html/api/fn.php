@@ -33,6 +33,8 @@ api(function () {
     // ---- 2027 dashboard ----
     case 'today': require_once APP_DIR . '/lib/desk27.php'; schema_map(); return ['items' => today_list(), 'money' => money_summary(), 'ai' => (string)cfg('claude_api_key', '') !== '', 'paystack' => (string)cfg('paystack_secret', '') !== ''];
     case 'ai-write': require_once APP_DIR . '/lib/desk27.php'; return ai_write($b);
+    case 'chats': case 'chat-open': case 'chat-reply': case 'chat-bot': case 'chat-delete': case 'push-key': case 'push-on': case 'push-off': case 'push-test':
+      schema_map(); require_once APP_DIR . '/lib/chat.php'; return chat_admin($name, $b);
     case 'mail-list': require_once APP_DIR . '/lib/inbox.php'; return inbox_list($b);
     case 'mail-read': require_once APP_DIR . '/lib/inbox.php'; return inbox_read($b);
     case 'mail-send': require_once APP_DIR . '/lib/inbox.php'; return inbox_send($b);

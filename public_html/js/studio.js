@@ -48,7 +48,7 @@
   };
   const DATA = {};
   function goTab(t) { $(`[data-tab-target="${t}"]`)?.click(); }
-  window.goTab = goTab;
+  window.goTab = goTab; window.refreshToday = () => refreshToday();
 
   /* ---- lists ---- */
   async function load(k) {
@@ -128,7 +128,7 @@
     if (typeof requireAuth === "function" && !(await requireAuth())) return;
     try { CLIENTS = await db(supabase.from("clients").select("id,name,company,email").eq("status", "active").order("name")); } catch (e) {}
     Object.entries(AREAS).forEach(([k, a]) => { const s = $(`[data-tab-panel="${k}"]`); s.innerHTML = `<div class="dash-panel" id="a-${k}"><div class="dash-panel-head"><h3>${a.title}</h3><div class="acts ex"></div></div>${a.note ? `<p class="inf nt">${a.note}</p>` : ""}<div class="top"></div><input type="search" class="table-search find" placeholder="Search" aria-label="Search ${a.title}"><div class="list"><p class="sorry">Loading...</p></div></div>`; const ex = $(".ex", s); (a.extra?.() || []).forEach((x) => ex.append(act(k, {}, x))); const b = el("button", "btn btn-primary btn-sm", "Add " + a.one); b.onclick = () => form(k, null); ex.append(b); $(".find", s).oninput = () => DATA[k] && draw(k); });
-    const open = (t) => { if (AREAS[t]) load(t); if (t === "email") mail(0); if (t === "site") site().catch((e) => toast(e.message)); try { history.replaceState(null, "", "#" + t); } catch (e) {} const g = $(`[data-tab-target="${t}"]`)?.closest("details"); if (g) g.open = true; scrollTo(0, 0); };
+    const open = (t) => { if (AREAS[t]) load(t); if (t === "email") mail(0); if (t === "messages") loadMessages?.(); if (t === "site") site().catch((e) => toast(e.message)); try { history.replaceState(null, "", "#" + t); } catch (e) {} const g = $(`[data-tab-target="${t}"]`)?.closest("details"); if (g) g.open = true; scrollTo(0, 0); };
     $$("[data-tab-target]").forEach((l) => l.addEventListener("click", () => open(l.dataset.tabTarget)));
     $("#mailNew").onclick = () => compose(); $("#mailAgain").onclick = () => mail(0); $$("[data-mailtab]").forEach((b) => { b.onclick = () => { $$("[data-mailtab]").forEach((x) => x.setAttribute("aria-pressed", x === b)); const s = b.dataset.mailtab === "sent"; $("#mailIn").hidden = s; $("#sentList").hidden = !s; if (s) sent(); }; });
     $("#mFile").onchange = async (e) => { for (const x of e.target.files) { if (FILES.reduce((n, f) => n + f.data.length * .75, 0) + x.size > 15 * 1048576) { toast("Files can be 15 MB together."); break; } const data = await new Promise((r) => { const q = new FileReader(); q.onload = () => r(String(q.result).split(",")[1] || ""); q.readAsDataURL(x); }); FILES.push({ name: x.name, type: x.type, data }); } e.target.value = ""; $("#mFiles").replaceChildren(...FILES.map((f, i) => { const b = el("button", "chip27", E(f.name) + " &times;"); b.type = "button"; b.setAttribute("aria-label", "Remove " + f.name); b.onclick = () => { FILES.splice(i, 1); b.remove(); }; return b; })); };
@@ -136,6 +136,6 @@
     $("#tForm").onsubmit = async (e) => { e.preventDefault(); const f = e.target, m = $("#tMsg"); try { const r = await fn("portal-reply", { client_id: f.dataset.id, body: f.body.value }); f.reset(); await talk(f.dataset.id); $("#tMsg").textContent = r.emailed ? "Sent, and emailed to them." : "Saved in their client area, but the email did not go: " + (r.email_error || ""); } catch (x) { m.textContent = x.message; } };
     $("#wForm").onsubmit = (e) => { e.preventDefault(); write(false); }; $("#wAgain").onclick = () => write(true); $("#wUse").onclick = use;
     $("#careSave").onclick = async () => { try { await db(supabase.from("site_settings").upsert([{ id: "care_online", value: $("#careOn").checked ? "1" : "0" }, { id: "care_terms", value: $("#careTerms").value }], { onConflict: "id" })); toast("Saved."); } catch (e) { toast(e.message); } };
-    await refreshToday(); const h = location.hash.slice(1); if (h && $(`[data-tab-target="${h}"]`)) goTab(h);
+    await refreshToday(); const h = location.hash.slice(1); if (/^[a-z-]+$/.test(h) && $(`[data-tab-target="${h}"]`)) goTab(h);
   });
 })();

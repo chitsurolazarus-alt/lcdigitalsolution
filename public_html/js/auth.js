@@ -160,6 +160,7 @@ function requireAuth() {
 
       if (!session) {
         console.log("No session found, redirecting to login...");
+        try { if (/^#chat-|^#[a-z-]+$/.test(location.hash)) localStorage.setItem("lc-go", location.hash.slice(1)); } catch (e) {}   // a tapped notification opens its chat after login
         window.location.href = "login.html";
         return null;
       }
