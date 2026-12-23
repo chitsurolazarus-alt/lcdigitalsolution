@@ -7,6 +7,7 @@ function schema_map(bool $refresh = false): array {
   $m = schema_map_raw($refresh);
   if (isset($m['contracts']) && !isset($m['contracts']['payment_failed_at']) && !db()->inTransaction()) { upgrade_contracts_table(); $m = schema_map_raw(true); }
   if ($m && !isset($m['push_subs']) && !db()->inTransaction()) { require_once __DIR__ . '/upgrade27.php'; upgrade_2027(); $m = schema_map_raw(true); }
+  if ($m && !isset($m['plan_items']) && !db()->inTransaction()) { require_once __DIR__ . '/plan27.php'; upgrade_plan(); $m = schema_map_raw(true); }
   return $m;
 }
 

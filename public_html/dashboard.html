@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="css/style.css?v=20261217">
 <link rel="stylesheet" href="css/studio.css?v=2027d">
-<link rel="stylesheet" href="css/admin27.css?v=2027d">
+<link rel="stylesheet" href="css/admin27.css?v=2027e">
 <script>(function(){var l='a';try{l=localStorage.getItem('lc-look')||'a'}catch(e){}if(!/^[abc]$/.test(l))l='a';var r=document.documentElement;r.dataset.look=l;r.dataset.theme=l==='a'?'dark':'light'})();</script>
 </head>
 <body>
@@ -27,7 +27,7 @@
   <aside class="dash-sidebar" hidden>
     <a href="index.html" class="nav-brand"><img src="img/mark.png" alt="" style="height:36px;width:auto">L.C Digital</a>
     <nav class="dash-nav">
-      <a href="#all" data-tab-target="all">All</a><a href="#money" data-tab-target="money">Money</a>
+      <a href="#all" data-tab-target="all">All</a><a href="#money" data-tab-target="money">Money</a><a href="#plan" data-tab-target="plan">2027 plan</a>
       <a href="#overview" data-tab-target="overview" class="active"><i class="fas fa-gauge"></i> Today</a>
       <details open><summary>Customers</summary>
       <a href="#chat" data-tab-target="chat"><i class="fas fa-comments"></i> Live chat <span class="nav-badge red" id="chatBadge" hidden>0</span></a>
@@ -90,7 +90,7 @@
       </div>
       <div class="billing-banner" id="billingBanner" role="alert" aria-live="polite"></div>
       <div class="it bell27" data-bell="mini" hidden></div>
-      <div class="cols27"><div><div class="sec27"><h2>Who owes you</h2><button type="button" data-go="invoices">See all invoices</button></div><div class="grp27" id="oweList"></div></div>
+      <div class="cols27"><div><div id="planToday"></div><div class="sec27"><h2>Who owes you</h2><button type="button" data-go="invoices">See all invoices</button></div><div class="grp27" id="oweList"></div></div>
         <div><div class="sec27"><h2 id="todayHead">To do today</h2><button type="button" data-go="reminders">Add a reminder</button></div><div class="list grp27" id="todayList"></div>
         <div class="sec27"><h2>Live chats</h2><button type="button" data-go="chat">See all chats</button></div><div class="grp27" id="todayChats"></div></div></div>
       <div class="sec27 mine27"><h2>Your tools</h2><button type="button" data-go="all">See everything</button></div><div class="icons27" id="mine27"></div>
@@ -102,6 +102,7 @@
       <div class="sec27"><h2>Your money in pictures</h2></div><div data-fin="ov"></div>
     </section>
     <section data-tab-panel="all" style="display:none"><div id="all27"></div></section>
+    <section data-tab-panel="plan" style="display:none"><div id="plan27"><h2 class="ph27">2027 plan</h2><p class="sorry">Loading...</p></div></section>
 
     <!-- PORTFOLIO -->
     <section data-tab-panel="portfolio" style="display:none">
@@ -1021,7 +1022,8 @@
 <script src="js/graphic-design-admin.js?v=20261217"></script>
 <script src="js/studio.js?v=2027d"></script>
 <script src="js/live.js?v=2027d"></script>
-<script src="js/look.js?v=2027d"></script>
+<script src="js/look.js?v=2027e"></script>
+<script src="js/plan.js?v=2027e"></script>
 <script src="js/pdf-share.js?v=20261217"></script>
 <script src="js/legacy-pdf.js?v=20261223"></script>
 <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>

@@ -32,6 +32,7 @@ api(function () {
     case 'site-scan': require_once APP_DIR . '/lib/scan.php'; return fn_site_scan($b, $who);
     // ---- 2027 dashboard ----
     case 'today': require_once APP_DIR . '/lib/desk27.php'; schema_map(); return ['items' => today_list(), 'money' => money_summary(), 'ai' => (string)cfg('claude_api_key', '') !== '', 'paystack' => (string)cfg('paystack_secret', '') !== ''];
+    case 'plan-load': schema_map(); require_once APP_DIR . '/lib/plan27.php'; return plan_load($b);
     case 'ai-write': require_once APP_DIR . '/lib/desk27.php'; return ai_write($b);
     case 'chats': case 'chat-open': case 'chat-reply': case 'chat-bot': case 'chat-delete': case 'push-key': case 'push-on': case 'push-off': case 'push-test':
       schema_map(); require_once APP_DIR . '/lib/chat.php'; return chat_admin($name, $b);
