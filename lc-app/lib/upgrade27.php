@@ -14,9 +14,15 @@ function upgrade_2027(): void {
   $app('00000000-0000-4000-8000-0000000000a2', 'Sprint Lab', 'Training for 100, 200 and 400 metres', 'Built for a sprinter who wants to go pro.', ['A program built from your real times', 'Works on your weak points every week', 'Goal times for the season'], '/img/apps/sprintlab.jpg', '#E2432B', 'https://tashinga-sprint-lab.vercel.app/', 2);
   $app('00000000-0000-4000-8000-0000000000a3', 'NJR Golf Lab', 'Golf practice, planned and measured', 'A training app built for a golfer.', ['Swing analysis', 'Accuracy drills and workouts', 'Handicap tracking'], '/img/apps/golflab.jpg', '#1E8E4E', 'https://njr-golf-lab.vercel.app/', 3);
   $vid = fn($id, $t, $d, $f, $n) => q('INSERT IGNORE INTO videos (id,title,description,video_url,poster_url,is_visible,sort_order,created_at,updated_at) VALUES (?,?,?,?,?,1,?,?,?)', [$id, $t, $d, "/video/$f.mp4", "/video/$f.jpg", $n, $now, $now]);
-  $vid('00000000-0000-4000-8000-0000000000b1', 'Company profiles', 'From your notes to a profile you can print and send.', 'profile', 1);
-  $vid('00000000-0000-4000-8000-0000000000b2', 'Graphic design', 'How a sketch becomes a logo, a poster and a post.', 'design', 2);
-  $vid('00000000-0000-4000-8000-0000000000b3', 'Websites', 'From an empty page to a website on every phone.', 'website', 3);
+  $vid('00000000-0000-4000-8000-0000000000b4', 'Business cards', 'Both sides designed, printed and cut.', 'made-cards', 1);
+  $vid('00000000-0000-4000-8000-0000000000b5', 'Websites', 'Real websites we made, on every screen.', 'made-web', 2);
+  $vid('00000000-0000-4000-8000-0000000000b6', 'Logos', 'Drawn for you, ready for cups, bags and signs.', 'made-logo', 3);
+  $vid('00000000-0000-4000-8000-0000000000b7', 'Posters and flyers', 'Built layer by layer until it stands out.', 'made-poster', 4);
+  $vid('00000000-0000-4000-8000-0000000000b8', 'Social media posts', 'One look across everything you post.', 'made-social', 5);
+  $vid('00000000-0000-4000-8000-0000000000b1', 'Company profiles', 'From your notes to a profile you can print and send.', 'profile', 6);
+  $vid('00000000-0000-4000-8000-0000000000b9', 'Apps and systems', 'Your app, and the system behind it.', 'made-app', 7);
+  $vid('00000000-0000-4000-8000-0000000000ba', 'Getting found', 'People search, and they find you.', 'made-seo', 8);
+  $vid('00000000-0000-4000-8000-0000000000bb', 'AI helpers', 'Answers and bookings, even at night.', 'made-ai', 9);
   q('INSERT IGNORE INTO ads (id,title,body,media_url,button_text,button_link,end_date,delay_seconds,active,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,1,?,?)',
     ['00000000-0000-4000-8000-0000000000c1', 'New year, new website', 'Get your business online in 2027. Websites start at R1 500.', '/video/website.mp4', 'See my price', '#quote', '2027-01-31', 35, $now, $now]);
   q("INSERT IGNORE INTO site_settings (id, value, updated_at) VALUES ('care_online','0',?),('care_terms',?,?)", [$now, CARE_TERMS, $now]);

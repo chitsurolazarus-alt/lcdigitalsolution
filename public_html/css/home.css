@@ -96,3 +96,4 @@ dialog.sheet::backdrop{background:rgba(3,8,24,.78);animation:fadein .3s}@keyfram
 #theatre iframe{position:absolute;inset:0;width:100%;height:100%;border:0}#ad .pic img{width:100%;height:100%;object-fit:cover;display:block}.day:disabled,.chip:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through}
 @media(max-width:900px){.foot{grid-template-columns:1fr 1fr}.foot>div{grid-column:1/-1}.res{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.app{grid-template-columns:minmax(0,118px) minmax(0,1fr);gap:18px;padding:22px 18px}.app h3{font-size:22px}.scan{grid-template-columns:repeat(12,1fr)}.scan i:nth-child(n+25){display:none}}
+@media(max-width:760px){.vids{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;margin-right:-24px;padding:10px 24px 14px 0}.vid{flex:0 0 82%;scroll-snap-align:start}}
