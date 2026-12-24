@@ -236,12 +236,20 @@ content.then((c) => { if (!c) return; if (!c.apps.length) { $('#apps').hidden = 
 content.then((c) => {
   const a = c ? c.ad : PREVIEW ? window.LC_PREVIEW.ad : null, ad = $('#ad'); if (!a) return; let seen = false, sec = 0; try { seen = sessionStorage.getItem('lc-ad') === a.id; } catch (e) {} if (seen) return;
   const pic = $('.pic', ad), u = safe(a.media_url); let v = null; if (isClip(u)) { v = el('video'); v.muted = v.loop = v.playsInline = true; v.preload = 'none'; v.src = u; const tall = () => ad.classList.add('tall'); if (/-tall\.mp4$/.test(u)) tall(); v.addEventListener('loadedmetadata', () => { if (v.videoHeight > v.videoWidth) tall(); }); if (/\/?video\/(website|ad-[\w-]+)\.mp4$/.test(u)) v.poster = u.replace('.mp4', '.jpg'); pic.append(v);
-    if (/\/?video\/ad-/.test(u)) { const s = el('button', 'ads', 'Tap for sound'); s.type = 'button'; s.onclick = () => { v.muted = !v.muted; if (!v.muted) { v.currentTime = 0; v.play().catch(() => {}); } s.textContent = v.muted ? 'Tap for sound' : 'Mute'; }; pic.append(s); } } else if (u) { const im = el('img'); im.src = u; im.alt = ''; pic.append(im); } else pic.hidden = true;
+pic.append(el('span', 'adplay', 'Tap to watch')); } else if (u) { const im = el('img'); im.src = u; im.alt = ''; pic.append(im); } else pic.hidden = true;
+  const big = $('#adbig'), bv = $('.bv', big), bf = $('.bf', big);   // tap the ad: the whole thing on the full screen, with sound
   $('h3', ad).textContent = a.title; $('p', ad).textContent = a.body || ''; const b = $('.in2 a', ad); if (a.button_text && safe(a.button_link)) { b.textContent = a.button_text; b.href = a.button_link; if (/^https?:/.test(a.button_link)) { b.target = '_blank'; b.rel = 'noopener'; } } else b.remove();
   const hit = (kind) => { if (!PREVIEW) API('site.php?do=ad', { id: a.id, kind }).catch(() => {}); }, hide = () => { ad.hidden = true; v?.pause(); };
   const show = () => { seen = true; try { sessionStorage.setItem('lc-ad', a.id); } catch (e) {} ad.hidden = false; if (v && !calm.matches) v.play().catch(() => {}); hit('view'); };
   const busy = () => $('dialog[open]') || window.lcChat?.isOpen || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '') && document.activeElement.type !== 'range' || $('#load');
-  const wait = Math.max(3, a.delay_seconds || 35); setInterval(() => { if (!document.hidden && !seen && ++sec >= wait && !busy()) show(); }, 1000); $('.adx', ad).onclick = hide; b.addEventListener('click', () => { hit('click'); hide(); });
+  const wait = Math.max(3, a.delay_seconds || 35); setInterval(() => { if (!document.hidden && !seen && ++sec >= wait && !busy()) show(); }, 1000); $('.adx', ad).onclick = hide; const press = () => { hit('click'); if (big.open) big.close(); hide(); }; b.addEventListener('click', press);
+  pic.onclick = () => {
+    if (!u) return; v?.pause(); bv.textContent = bf.textContent = '';
+    if (v) { const f = el('video'); f.playsInline = f.controls = true; f.poster = v.poster; f.src = /-tall\.mp4$/.test(u) ? u.replace('-tall.mp4', '-hd.mp4') : u; f.addEventListener('error', () => { if (/-hd\.mp4$/.test(f.src)) { f.src = u; f.play().catch(() => {}); } }); bv.append(f); f.play().catch(() => {}); }
+    else { const f = el('img'); f.src = u; f.alt = a.title || ''; bv.append(f); }
+    if (b.isConnected) { const l = b.cloneNode(true); l.addEventListener('click', press); bf.append(l); } big.showModal();
+  };
+  $('.bx', big).onclick = () => big.close(); big.addEventListener('click', (e) => { if (e.target === big || e.target === bv) big.close(); }); big.addEventListener('close', () => { bv.textContent = ''; if (!ad.hidden && v && !calm.matches) v.play().catch(() => {}); });
 });
 /* ---- glowing pixel trail ---- */
 if (!calm.matches) {

@@ -59,7 +59,7 @@ body{margin:0}
 .loading,.loading body{overflow:hidden}.loading .cur i,.loading .ln>span,.loading .in{animation-play-state:paused}
 html:not(.loading) #load{display:none}html.leaving #load{display:flex}html{scroll-behavior:smooth}*{-webkit-tap-highlight-color:transparent}[id]{scroll-margin-top:20px}
 </style>
-<link rel="stylesheet" href="css/home.css?v=2027e">
+<link rel="stylesheet" href="css/home.css?v=2027f">
 </head>
 <body>
 <div id="load" role="status" aria-label="Loading L.C Digital Solution"><canvas width="900" height="620"></canvas><div class="bar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
@@ -121,7 +121,8 @@ html:not(.loading) #load{display:none}html.leaving #load{display:flex}html{scrol
 <dialog id="rev-d" class="sheet" aria-label="Leave a review" style="max-width: 560px"><button type="button" class="x" data-x aria-label="Close">&times;</button><form id="revform" class="dform"><h3>How did we do?</h3><div class="stars" role="radiogroup" aria-label="Stars"><label><input type="radio" name="rating" value="1" aria-label="1 star"><span></span></label><label><input type="radio" name="rating" value="2" aria-label="2 stars"><span></span></label><label><input type="radio" name="rating" value="3" aria-label="3 stars"><span></span></label><label><input type="radio" name="rating" value="4" aria-label="4 stars"><span></span></label><label><input type="radio" name="rating" value="5" aria-label="5 stars"><span></span></label></div><label class="fld">Your name<input name="name" autocomplete="name" required maxlength="120"></label><label class="fld">Your business (if you have one)<input name="company" maxlength="160"></label><label class="fld">Your review<textarea name="review_text" required maxlength="600" rows="4"></textarea></label><button class="pill" type="submit">Send my review</button><p role="status" class="dmsg"></p></form></dialog>
 <dialog id="story" class="sheet" aria-label="Project story"><button type="button" class="x" data-x aria-label="Close">&times;</button><div id="storybox"></div></dialog>
 <dialog id="theatre" class="sheet" aria-label="Video"><button type="button" class="x" data-x aria-label="Close">&times;</button><div class="stagev" style="clear: both"><video controls playsinline></video><div class="shut" aria-hidden="true"></div></div></dialog>
-<aside id="ad" hidden aria-label="Advert"><span class="adl">Ad</span><button type="button" class="adx" aria-label="Close the ad">&times;</button><div class="pic"></div><div class="in2"><h3></h3><p></p><a class="pill" href="#quote"></a></div></aside>
+<aside id="ad" hidden aria-label="Advert"><div class="adt"><span class="adl">Ad</span><button type="button" class="adx" aria-label="Close the ad">&times;</button></div><button type="button" class="pic" aria-label="Watch the ad on the full screen"></button><div class="in2"><h3></h3><p></p><a class="pill" href="#quote"></a></div></aside>
+<dialog id="adbig" aria-label="Advert, full screen"><button type="button" class="bx" aria-label="Close">&times;</button><div class="bv"></div><div class="bf"></div></dialog>
 
 <canvas id="trail" aria-hidden="true"></canvas></div>
 
@@ -286,7 +287,7 @@ film.addEventListener('canplay', start);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) start(); });
 
 </script>
-<script src="js/home.js?v=2027e"></script>
+<script src="js/home.js?v=2027f"></script>
 <script defer src="a.js?v=20261129" data-site="lcds0website1"></script>
 <script defer src="js/chat.js?v=2027c"></script>
 </body>
