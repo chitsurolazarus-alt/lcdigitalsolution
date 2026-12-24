@@ -210,7 +210,6 @@ function trimmed_logo(string $f): string {
   } catch (Throwable $e) { log_error($e); return $f; }
 }
 
-function long_date(?string $d): string { return $d ? (new DateTimeImmutable(substr($d, 0, 10)))->format('j F Y') : '-'; }
 
 /** Same rule as effectiveTerms() in billing-common.js: "within 7 days" becomes the invoice's real due date. */
 function effective_terms(string $t, ?string $due): string {

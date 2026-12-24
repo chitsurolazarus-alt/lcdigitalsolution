@@ -22,3 +22,7 @@ Only in `~/lc-app/config.php` (see `config.sample.php`): database, Paystack secr
 - Dashboard areas: `js/studio.js` + `lib/desk27.php` (today, AI writer), `lib/inbox.php` (reads the cPanel mailbox live over IMAP).
 - Add `'claude_api_key' => '...'` to `lc-app/config.php` to switch on the website assistant and "Write with AI".
 - The free check never writes the address or the result to the database. A signed cookie on the visitor's device counts the 3 checks.
+
+## Replies and promises (Dec 2026)
+`lc-app/lib/replies27.php` reads new emails, puts people who reply on the leads board, and keeps "Promised to come back" on the dashboard.
+It looks for new emails every 5 minutes when the `watch` cron job is set up. Without that job it looks when the dashboard is open or someone visits the website.

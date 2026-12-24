@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="css/style.css?v=20261217">
 <link rel="stylesheet" href="css/studio.css?v=2027d">
-<link rel="stylesheet" href="css/admin27.css?v=2027e">
+<link rel="stylesheet" href="css/admin27.css?v=2027f">
 <script>(function(){var l='a';try{l=localStorage.getItem('lc-look')||'a'}catch(e){}if(!/^[abc]$/.test(l))l='a';var r=document.documentElement;r.dataset.look=l;r.dataset.theme=l==='a'?'dark':'light'})();</script>
 </head>
 <body>
@@ -90,6 +90,8 @@
       </div>
       <div class="billing-banner" id="billingBanner" role="alert" aria-live="polite"></div>
       <div class="it bell27" data-bell="mini" hidden></div>
+      <section class="prom27" aria-labelledby="promHead"><div class="sec27"><h2 id="promHead">Promised to come back</h2><button type="button" id="promAdd">Add someone</button></div><p class="inf" id="promSay">Looking...</p><div class="list grp27" id="promList"></div>
+        <div id="freshBox" hidden><div class="sec27"><h2 id="freshHead">Replies to your emails</h2><button type="button" data-go="leads">See all leads</button></div><div class="list grp27" id="freshList"></div></div></section>
       <div class="cols27"><div><div id="planToday"></div><div class="sec27"><h2>Who owes you</h2><button type="button" data-go="invoices">See all invoices</button></div><div class="grp27" id="oweList"></div></div>
         <div><div class="sec27"><h2 id="todayHead">To do today</h2><button type="button" data-go="reminders">Add a reminder</button></div><div class="list grp27" id="todayList"></div>
         <div class="sec27"><h2>Live chats</h2><button type="button" data-go="chat">See all chats</button></div><div class="grp27" id="todayChats"></div></div></div>
@@ -999,6 +1001,10 @@
 <div class="modal-overlay" id="stModal"><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="stTitle"><button class="modal-close" aria-label="Close" onclick="closeModal('stModal')">&times;</button><h3 id="stTitle" style="margin-bottom:20px"></h3><form id="stForm"></form></div></div>
 <div class="modal-overlay" id="mailModal"><div class="modal-box" role="dialog" aria-modal="true" aria-label="New email"><button class="modal-close" aria-label="Close" onclick="closeModal('mailModal')">&times;</button><h3 style="margin-bottom:20px">New email</h3><form id="mailForm"><div class="form-field"><label for="mTo">To</label><input id="mTo" name="to" required></div><div class="form-field"><label for="mSub">Subject</label><input id="mSub" name="subject" required maxlength="250"></div><div class="form-field"><label for="mBody">Message</label><textarea id="mBody" name="body" rows="12" required></textarea><p class="form-note">Your name, number and website are added at the bottom.</p></div><div class="acts" id="mFiles"></div><div class="acts" style="margin-top:14px"><button class="btn btn-primary" type="submit">Send</button><label class="btn btn-ghost">Add files<input type="file" id="mFile" multiple hidden></label></div><p class="inf" id="mMsg" role="status" style="margin-top:12px"></p></form></div></div>
 <div class="modal-overlay" id="talkModal"><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="tTitle"><button class="modal-close" aria-label="Close" onclick="closeModal('talkModal')">&times;</button><h3 id="tTitle" style="margin-bottom:16px;padding-right:40px"></h3><div id="tList"></div><form id="tForm"><div class="form-field"><label for="tBody">Write to them</label><textarea id="tBody" name="body" rows="3" required></textarea></div><button class="btn btn-primary" type="submit">Send</button><p class="inf" id="tMsg" role="status" style="margin-top:10px"></p></form></div></div>
+<div class="modal-overlay" id="promModal"><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="promTitle"><button class="modal-close" aria-label="Close" onclick="closeModal('promModal')">&times;</button><h3 id="promTitle" style="margin-bottom:16px;padding-right:40px"></h3><form id="promForm">
+<div class="form-field" data-own><label for="prName">Name *</label><input id="prName" name="name" maxlength="160"></div><div class="form-field" data-own><label for="prPhone">Phone or WhatsApp</label><input id="prPhone" name="phone" type="tel" maxlength="60"></div><div class="form-field" data-own><label for="prAbout">What do they want?</label><input id="prAbout" name="about" maxlength="300"></div>
+<div class="form-field"><label for="prWords">What did they say?</label><input id="prWords" name="words" maxlength="300" placeholder="I will get back to you after the holidays"></div><div class="form-field"><label for="prDate">Remind me on</label><input id="prDate" name="date" type="date" required><div class="acts" id="promDays" style="margin-top:10px"></div></div>
+<button class="btn btn-primary" type="submit">Save</button><p class="sorry" id="promMsg" role="alert"></p></form></div></div>
 <script src="js/supabase-client.js?v=20261217"></script>
 <script src="js/billing-common.js?v=2027d"></script>
 <script src="js/contract-builder.js?v=20261217"></script>
@@ -1020,8 +1026,9 @@
 <script src="js/analytics.js?v=20261217"></script>
 <script src="js/health.js?v=20261217"></script>
 <script src="js/graphic-design-admin.js?v=20261217"></script>
-<script src="js/studio.js?v=2027d"></script>
+<script src="js/studio.js?v=2027e"></script>
 <script src="js/live.js?v=2027d"></script>
+<script src="js/replies.js?v=2027a"></script>
 <script src="js/look.js?v=2027e"></script>
 <script src="js/plan.js?v=2027e"></script>
 <script src="js/pdf-share.js?v=20261217"></script>

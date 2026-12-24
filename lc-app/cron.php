@@ -47,6 +47,7 @@ if ($job === 'daily') {
     $old = gmdate('Y-m-d H:i:s', time() - 180 * 86400);   // chats are kept for six months
     foreach (['chat_messages', 'push_subs'] as $t) q("DELETE FROM $t WHERE thread_id IN (SELECT id FROM chat_threads WHERE last_at < ?)", [$old]);
     q('DELETE FROM chat_threads WHERE last_at < ?', [$old]);
+    q('DELETE FROM replies WHERE done = 1 AND kind <> \'ignore\' AND updated_at < ?', [gmdate('Y-m-d H:i:s', time() - 365 * 86400)]);
     foreach (glob(__DIR__ . '/cache/sessions/sess_*') ?: [] as $f) if (filemtime($f) < time() - 2 * 86400) @unlink($f);
     return 'ok';
   });

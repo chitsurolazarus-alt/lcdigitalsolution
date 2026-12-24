@@ -8,7 +8,6 @@ const HEADS_UP_DAYS = 3;
 function zar($n): string { return 'R ' . number_format((float)$n, 2, '.', ' '); }
 function day_diff(string $a, string $b): int { return (int)round((strtotime(substr($a, 0, 10) . ' UTC') - strtotime(substr($b, 0, 10) . ' UTC')) / 86400); }
 function sa_date(?string $iso): ?string { if (!$iso) return null; return (new DateTimeImmutable($iso))->setTimezone(new DateTimeZone('Africa/Johannesburg'))->format('Y-m-d'); }
-function long_date(string $d): string { return (new DateTimeImmutable(substr($d, 0, 10)))->format('j F Y'); }
 function is_date_str($s): bool { return is_string($s) && preg_match('/^\d{4}-\d{2}-\d{2}/', $s) && strtotime(substr($s, 0, 10)) !== false; }
 
 function fn_billing_alerts(array $b, string $actor): array {

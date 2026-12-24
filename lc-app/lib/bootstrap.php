@@ -149,6 +149,7 @@ function rate_limited(string $bucket, int $limit, int $windowSec): bool {
 }
 
 /* ------------------------------------------------------------------ misc ------------------------------------------------------------------ */
+function long_date(?string $d): string { return $d ? (new DateTimeImmutable(substr($d, 0, 10)))->format('j F Y') : '-'; }
 function money2($n): float { return round((float)$n + 0.0, 2); }
 /**
  * What the client must pay on an invoice right now. The ONE rule used by the PDF, email, client page, Paystack and alerts

@@ -132,10 +132,5 @@ function chat_admin(string $do, array $b): array {
   }
   throw new ApiError('Unknown action.', 404);
 }
-/** New emails since the last look. Runs from cron every few minutes, if that job is set up. */
-function mail_watch(): string {
-  require_once __DIR__ . '/inbox.php'; $r = inbox_list(['page' => 0]); $last = (int)site_setting('mail_last_uid', '-1'); $top = max(array_merge([0], array_map(fn($m) => (int)$m['uid'], $r['messages'])));
-  if ($top !== $last) q("INSERT INTO site_settings (id, value, updated_at) VALUES ('mail_last_uid', ?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value), updated_at = VALUES(updated_at)", [(string)$top, now_db()]);
-  if ($last < 0) return 'started'; $new = array_values(array_filter($r['messages'], fn($m) => (int)$m['uid'] > $last && !$m['seen'])); if (!$new) return 'nothing new';
-  push_me(count($new) === 1 ? 'Email from ' . $new[0]['from'] : count($new) . ' new emails', count($new) === 1 ? (string)$new[0]['subject'] : implode(', ', array_slice(array_map(fn($m) => $m['from'], $new), 0, 4)), 'email', 'email'); return count($new) . ' new';
-}
+/** New emails since the last look. The cron job calls this; the dashboard and the website also look, so it works without that job. */
+function mail_watch(): string { require_once __DIR__ . '/replies27.php'; return replies_check(); }

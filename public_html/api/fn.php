@@ -36,6 +36,9 @@ api(function () {
     case 'ai-write': require_once APP_DIR . '/lib/desk27.php'; return ai_write($b);
     case 'chats': case 'chat-open': case 'chat-reply': case 'chat-bot': case 'chat-delete': case 'push-key': case 'push-on': case 'push-off': case 'push-test':
       schema_map(); require_once APP_DIR . '/lib/chat.php'; return chat_admin($name, $b);
+    case 'replies': schema_map(); require_once APP_DIR . '/lib/replies27.php'; after_reply(fn() => replies_check(120)); return replies_all();
+    case 'reply-set': require_once APP_DIR . '/lib/replies27.php'; return reply_set($b);
+    case 'promise-add': require_once APP_DIR . '/lib/replies27.php'; return promise_add($b);
     case 'mail-list': require_once APP_DIR . '/lib/inbox.php'; return inbox_list($b);
     case 'mail-read': require_once APP_DIR . '/lib/inbox.php'; return inbox_read($b);
     case 'mail-send': require_once APP_DIR . '/lib/inbox.php'; return inbox_send($b);
