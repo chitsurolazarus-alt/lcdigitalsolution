@@ -37,6 +37,7 @@ function add_lead(array $l): void {
 /* ------------------------------------------------------------------ content ------------------------------------------------------------------ */
 function site_content(): array {
   $t = sa_today();
+  try { require_once __DIR__ . '/ads27.php'; ads_post(); } catch (Throwable $e) { log_error($e); }   // a problem here must never stop the page
   $pick = fn($rows, $keys) => array_map(fn($r) => array_intersect_key($r, array_flip($keys)), $rows);
   $ad = q_one('SELECT * FROM ads WHERE active = 1 AND (start_date IS NULL OR start_date <= ?) AND (end_date IS NULL OR end_date >= ?) ORDER BY updated_at DESC LIMIT 1', [$t, $t]);
   return [

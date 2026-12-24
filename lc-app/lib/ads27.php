@@ -11,6 +11,7 @@ function ads_post(): string {
     ],
   ];
   foreach ($batches as $key => $ads) {
+    if (q_one('SELECT id FROM site_settings WHERE id = ?', [$key])) continue;
     if (q('INSERT IGNORE INTO site_settings (id, value, updated_at) VALUES (?, ?, ?)', [$key, 'done', $now])->rowCount() === 0) continue;
     foreach ($ads as [$id, $title, $body, $media, $btn, $link, $from, $to]) {
       q('INSERT IGNORE INTO ads (id,title,body,media_url,button_text,button_link,start_date,end_date,delay_seconds,active,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,35,1,?,?)', [$id, $title, $body, $media, $btn, $link, $from, $to, $now, $now]); $n++;
