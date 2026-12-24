@@ -22,6 +22,7 @@ $step = function (string $name, callable $fn) use (&$notes, &$failed) {
 };
 
 if ($job === 'watch') $step('new emails', function () { schema_map(); require_once __DIR__ . '/lib/chat.php'; return mail_watch(); });
+if ($job === 'watch') $step('new ads', function () { require_once __DIR__ . '/lib/ads27.php'; return ads_post(); });
 
 if ($job === 'daily') {
   $step('recurring invoices', function () {
