@@ -71,6 +71,64 @@ function books_add(array $x): ?array {
 /** The bank's own clock time is kept as it is, so a payment at 00:30 stays on the right day. */
 function sa_stamp(string $at): string { return str_replace(' ', 'T', $at) . 'Z'; }
 function rule_find(string $dir, string $who): ?string { $w = rule_word($who); return $w === '' ? null : (q_val('SELECT category FROM bank_rules WHERE direction = ? AND word = ?', [$dir, $w]) ?: null); }
+/* ------------------------------------------------------------------ client payments and invoices ------------------------------------------------------------------ */
+/** Step 2 needs to remember which payment on which invoice the money became. */
+function upgrade_books2(): void {
+  foreach (['payment_id CHAR(36) NULL', 'made_payment TINYINT(1) NOT NULL DEFAULT 0', 'old_due DATE NULL', 'old_status VARCHAR(20) NULL'] as $c) try { db()->exec("ALTER TABLE bank_tx ADD COLUMN $c"); } catch (PDOException $e) { if (($e->errorInfo[1] ?? 0) !== 1060) throw $e; }
+}
+const OPEN_INV = "SELECT id, invoice_number, client_id, client_name, client_company, client_phone, client_email, total, amount_paid, deposit_amount, due_date, status, is_test, contract_id FROM invoices WHERE is_test = 0 AND status NOT IN ('draft','paid','cancelled') AND total - amount_paid > 0.005";
+function name_words(string $s): array { return array_values(array_diff(array_filter(explode(' ', rule_word($s)), fn($w) => mb_strlen($w) > 2), ['the', 'and', 'pty', 'ltd', 'inv', 'invoice', 'payment', 'deposit', 'website', 'trading', 'enterprise', 'enterprises', 'services', 'solutions', 'projects', 'project', 'group', 'construction', 'transport', 'logistics', 'holdings', 'company', 'digital', 'for', 'from'])); }
+/** Which invoice could this money be for? Best first. Only suggestions: you confirm. */
+function tx_matches(array $t, array $open): array {
+  if ($t['direction'] !== 'in' || preg_match('/paystack/i', $t['who'])) return []; $a = money2($t['amount']); $w = name_words($t['who']); $digits = preg_replace('/\D/', '', $t['who']); $o = [];
+  $day = substr($t['happened_at'], 0, 10);
+  foreach (q_all("SELECT p.id, i.id invoice_id, i.invoice_number, i.client_name FROM payments p JOIN invoices i ON i.id = p.invoice_id WHERE p.is_test = 0 AND p.method <> 'paystack' AND p.amount = ? AND ABS(DATEDIFF(DATE_ADD(p.paid_at, INTERVAL 2 HOUR), ?)) <= 4 AND NOT EXISTS (SELECT 1 FROM bank_tx b WHERE b.payment_id = p.id) LIMIT 3", [$a, $day]) as $p) $o[] = ['invoice_id' => $p['invoice_id'], 'payment_id' => $p['id'], 'number' => $p['invoice_number'], 'client' => $p['client_name'], 'why' => 'You already recorded this payment', 'score' => 9];
+  foreach ($open as $i) {
+    $d = invoice_due($i); if ($a > $d['balance'] + 0.005) continue; $s = 0; $n = preg_replace('/\D/', '', $i['invoice_number']); $tail = ltrim(preg_match('/(\d+)\D*$/', $i['invoice_number'], $x) ? $x[1] : '', '0');
+    if (($n !== '' && strlen($n) > 3 && str_contains($digits, $n)) || ($tail !== '' && preg_match('/\binv(?:oice)?\W*0*' . $tail . '\b/i', $t['who'])) || ($tail !== '' && strlen($tail) > 2 && preg_match('/(?<!\d)0*' . $tail . '(?!\d)/', $t['who']))) $s += 6;
+    $hit = array_intersect($w, array_merge(name_words($i['client_name']), name_words((string)$i['client_company']))); if ($hit) $s += 4;
+    if (abs($a - $d['now']) < 0.005 || abs($a - $d['balance']) < 0.005) $s += 3; if ($s < 3) continue;
+    $o[] = ['invoice_id' => $i['id'], 'payment_id' => null, 'number' => $i['invoice_number'], 'client' => $i['client_name'], 'why' => abs($a - $d['balance']) < 0.005 ? 'Pays it in full' : ($d['is_deposit'] && abs($a - $d['now']) < 0.005 ? 'The exact deposit' : 'R' . number_format($d['balance'] - $a, 2, '.', ' ') . ' will still be owed'), 'score' => $s];
+  }
+  usort($o, fn($x, $y) => $y['score'] <=> $x['score']); return array_slice($o, 0, 3);
+}
+/** The one place where bank money becomes a payment on an invoice. */
+function tx_pay(array $t, string $invoiceId, ?string $paymentId): string {
+  require_once __DIR__ . '/data.php'; require_once __DIR__ . '/billing.php'; $contract = null; $receipt = null;
+  if ($t['direction'] !== 'in') throw new ApiError('Only money that came in can pay an invoice.'); if ($t['book'] === 'ask') throw new ApiError('First tell me whose account it is.');
+  if (!$paymentId) $receipt = next_doc_number('receipt');
+  db()->beginTransaction();
+  try {
+    $t = q_one('SELECT * FROM bank_tx WHERE id = ? FOR UPDATE', [$t['id']]); if (!$t) throw new ApiError('That payment is not there any more.', 404); if ($t['payment_id'] && q_val('SELECT 1 FROM payments WHERE id = ?', [$t['payment_id']])) throw new ApiError('This money is already on an invoice.');
+    $i = q_one('SELECT * FROM invoices WHERE id = ? FOR UPDATE', [$invoiceId]); if (!$i || $i['is_test']) throw new ApiError('That invoice is not there any more.', 404); $a = money2($t['amount']); $made = !$paymentId;
+    if ($paymentId) { $p = q_one('SELECT * FROM payments WHERE id = ? AND invoice_id = ?', [$paymentId, $invoiceId]); if (!$p || abs((float)$p['amount'] - $a) > 0.005 || q_val('SELECT 1 FROM bank_tx WHERE payment_id = ?', [$paymentId])) throw new ApiError('That recorded payment does not match this money.'); }
+    else {
+      $d = invoice_due($i); if (in_array($i['status'], ['draft', 'paid', 'cancelled'], true)) throw new ApiError('That invoice is not waiting for money.'); if ($a > $d['balance'] + 0.005) throw new ApiError('That is more than the R' . number_format($d['balance'], 2, '.', ' ') . ' still owed on this invoice.');
+      $p = row_insert('payments', before_write('payments', ['invoice_id' => $i['id'], 'client_id' => $i['client_id'], 'amount' => $a, 'method' => 'eft', 'reference' => 'BANK-' . strtoupper(substr($t['id'], 0, 8)), 'paid_at' => substr($t['happened_at'], 0, 10) . 'T12:00:00+02:00', 'receipt_number' => $receipt], null)); $paymentId = $p['id'];
+      $paid = money2((float)$i['amount_paid'] + $a); $full = $paid + 0.005 >= (float)$i['total']; $due = !$full && $d['is_deposit'] && !invoice_due(['amount_paid' => $paid] + $i)['is_deposit'] ? null : $i['due_date'];
+      q('UPDATE invoices SET amount_paid = ?, status = ?, due_date = ?, updated_at = ? WHERE id = ?', [$paid, $full ? 'paid' : 'partially_paid', $due, now_db(), $i['id']]);
+    }
+    q("UPDATE bank_tx SET payment_id = ?, made_payment = ?, old_due = ?, old_status = ?, category = 'Client payment', status = 'ok', doubt = 0, updated_at = ? WHERE id = ?", [$paymentId, (int)$made, $i['due_date'], $i['status'], now_db(), $t['id']]); db()->commit();
+  } catch (Throwable $e) { db()->rollBack(); throw $e; }
+  after_write('payments', null, q_one('SELECT * FROM payments WHERE id = ?', [$paymentId]));
+  $n = q_one('SELECT invoice_number, total - amount_paid owed FROM invoices WHERE id = ?', [$invoiceId]); return $n['invoice_number'] . ((float)$n['owed'] > 0.005 ? ': R' . number_format((float)$n['owed'], 2, '.', ' ') . ' still owed.' : ' is paid in full.');
+}
+/** Takes the money off the invoice again and puts the invoice back the way it was. */
+function tx_unpay(string $txId): void {
+  require_once __DIR__ . '/data.php'; require_once __DIR__ . '/billing.php'; $old = null; db()->beginTransaction();
+  try {
+    $t = q_one('SELECT * FROM bank_tx WHERE id = ? FOR UPDATE', [$txId]);
+    if ($t && $t['payment_id']) {
+      if ($t['made_payment'] && ($p = q_one('SELECT * FROM payments WHERE id = ?', [$t['payment_id']]))) {
+        $i = q_one('SELECT * FROM invoices WHERE id = ? FOR UPDATE', [$p['invoice_id']]); q('DELETE FROM payments WHERE id = ?', [$p['id']]); $old = $p;
+        if ($i) { $paid = max(0, money2((float)$i['amount_paid'] - (float)$p['amount'])); q('UPDATE invoices SET amount_paid = ?, status = ?, due_date = COALESCE(due_date, ?), updated_at = ? WHERE id = ?', [$paid, $i['status'] === 'cancelled' ? 'cancelled' : ($paid > 0 ? 'partially_paid' : (in_array($t['old_status'], ['sent', 'overdue', 'viewed'], true) ? $t['old_status'] : 'sent')), $t['old_due'], now_db(), $i['id']]); }
+      }
+      q('UPDATE bank_tx SET payment_id = NULL, made_payment = 0, old_due = NULL, old_status = NULL WHERE id = ?', [$txId]);
+    }
+    db()->commit();
+  } catch (Throwable $e) { db()->rollBack(); throw $e; }
+  if ($old) after_write('payments', $old, null);
+}
 /** Keeps your Expenses page in step: a sorted business cost shows there, and disappears again if you change your mind. */
 function tx_expense(string $id): void {
   $t = q_one('SELECT * FROM bank_tx WHERE id = ?', [$id]); if (!$t) return;
@@ -87,6 +145,7 @@ function rand2($n): string { return 'R' . number_format((float)$n, 2, '.', ' ');
 /** One message on your phone for everything that just came in. */
 function books_tell(array $l): void {
   if (!$l) return; $ask = array_filter($l, fn($r) => $r['status'] !== 'ok');
+  if (count($l) === 1 && $l[0]['direction'] === 'in' && !$l[0]['new_account'] && !$l[0]['doubt'] && ($m = tx_matches($l[0], q_all(OPEN_INV))) && $m[0]['score'] >= 4) { push_me(rand2($l[0]['amount']) . ' came in', 'Looks like ' . $m[0]['client'] . ' paid ' . $m[0]['number'] . '. Tap to confirm.', 'books', 'books'); return; }
   if (count($l) === 1) { $r = $l[0]; push_me(rand2($r['amount']) . ($r['direction'] === 'in' ? ' came in' : ' went out'), $r['who'] . ($r['new_account'] ? '. New account: tell me whose it is.' : ($ask ? '. Tap to sort it.' : '. Sorted as ' . $r['guess'] . '.')), 'books', 'books'); return; }
   $sum = fn($d) => array_sum(array_map(fn($r) => $r['direction'] === $d ? (float)$r['amount'] : 0, $l)); push_me(count($l) . ' payments written down', rand2($sum('in')) . ' in, ' . rand2($sum('out')) . ' out' . ($ask ? '. ' . count($ask) . ' to sort.' : '.'), 'books', 'books');
 }
@@ -94,13 +153,14 @@ function books_tell(array $l): void {
 /* ------------------------------------------------------------------ the Accountant page ------------------------------------------------------------------ */
 function books_page(array $b): array {
   $book = isset(BOOKS[$b['book'] ?? '']) ? $b['book'] : 'lcds'; $m = preg_match('/^20\d\d-(0[1-9]|1[0-2])$/', (string)($b['month'] ?? '')) ? $b['month'] : substr(sa_today(), 0, 7);
-  $c = 'id, tail, book, direction, amount, who, how, happened_at, category, guess, status, doubt, note, made_expense, line_key IS NULL typed'; $in = [$book, "$m-01", (new DateTimeImmutable("$m-01"))->modify('+1 month')->format('Y-m-d')];
+  $c = 'id, tail, book, direction, amount, who, how, happened_at, category, guess, status, doubt, note, made_expense, line_key IS NULL typed, (SELECT CONCAT_WS(\'|\', i.invoice_number, i.client_name, COALESCE(i.client_phone, \'\'), COALESCE(i.client_email, \'\'), i.total - i.amount_paid) FROM payments p JOIN invoices i ON i.id = p.invoice_id WHERE p.id = bank_tx.payment_id) paid_for'; $in = [$book, "$m-01", (new DateTimeImmutable("$m-01"))->modify('+1 month')->format('Y-m-d')];
   $by = q_all("SELECT direction, category, SUM(amount) total, COUNT(*) n FROM bank_tx WHERE book = ? AND happened_at >= ? AND happened_at < ? AND status = 'ok' GROUP BY direction, category ORDER BY total DESC", $in); $s = ['in' => 0.0, 'client' => 0.0, 'cost' => 0.0, 'me' => 0.0, 'tax' => 0.0];
   foreach ($by as $r) { $v = (float)$r['total']; if ($r['category'] === 'Between my accounts') continue; if ($r['direction'] === 'in') { $s['in'] += $v; if (in_array($r['category'], ['Client payment', 'Other money in'], true)) $s['client'] += $v; if ($r['category'] === 'Refund') $s['cost'] -= $v; } elseif ($r['category'] === 'Money to me') $s['me'] += $v; elseif ($r['category'] === 'Tax') $s['tax'] += $v; else $s['cost'] += $v; }
-  return ['book' => $book, 'month' => $m, 'today' => sa_today(), 'books' => BOOKS, 'out_kinds' => OUT_KINDS, 'in_kinds' => IN_KINDS, 'sum' => $s + ['made' => round($s['client'] - $s['cost'], 2)], 'by' => $by,
+  $open = q_all(OPEN_INV . ' ORDER BY created_at DESC LIMIT 300'); $match = function (array $l) use ($open) { foreach ($l as &$r) $r['match'] = $r['direction'] === 'in' && !$r['paid_for'] && ($r['status'] === 'ask' || $r['category'] === 'Client payment') ? tx_matches($r, $open) : []; return $l; };
+  return ['open' => array_map(fn($i) => ['id' => $i['id'], 'number' => $i['invoice_number'], 'client' => $i['client_name'], 'balance' => invoice_due($i)['balance']], $open), 'book' => $book, 'month' => $m, 'today' => sa_today(), 'books' => BOOKS, 'out_kinds' => OUT_KINDS, 'in_kinds' => IN_KINDS, 'sum' => $s + ['made' => round($s['client'] - $s['cost'], 2)], 'by' => $by,
     'accounts' => q_all('SELECT id, tail, label, book, balance, balance_at, last_mail FROM bank_accounts ORDER BY created_at'),
-    'ask' => q_all("SELECT $c FROM bank_tx WHERE status = 'ask' AND book IN (?, 'ask') ORDER BY happened_at DESC LIMIT 200", [$book]), 'other_ask' => (int)q_val("SELECT COUNT(*) FROM bank_tx WHERE status = 'ask' AND book NOT IN (?, 'ask')", [$book]),
-    'list' => q_all("SELECT $c FROM bank_tx WHERE book = ? AND happened_at >= ? AND happened_at < ? AND status = 'ok' ORDER BY happened_at DESC LIMIT 500", $in), 'inbox' => (string)cfg('mail_from', cfg('smtp_user', ''))];
+    'ask' => $match(q_all("SELECT $c FROM bank_tx WHERE status = 'ask' AND book IN (?, 'ask') ORDER BY happened_at DESC LIMIT 200", [$book])), 'other_ask' => (int)q_val("SELECT COUNT(*) FROM bank_tx WHERE status = 'ask' AND book NOT IN (?, 'ask')", [$book]),
+    'list' => $match(q_all("SELECT $c FROM bank_tx WHERE book = ? AND happened_at >= ? AND happened_at < ? AND status = 'ok' ORDER BY happened_at DESC LIMIT 500", $in)), 'inbox' => (string)cfg('mail_from', cfg('smtp_user', ''))];
 }
 function books_set(array $b): array {
   $say = null; $txt = fn($k, $n) => mb_substr(trim((string)($b[$k] ?? '')), 0, $n);
@@ -113,17 +173,19 @@ function books_set(array $b): array {
       break;
     case 'sort':
       $t = q_one('SELECT * FROM bank_tx WHERE id = ?', [$txt('id', 36)]); $k = $txt('category', 40); if (!$t) throw new ApiError('That payment is not there any more.', 404); if (!in_array($k, $t['direction'] === 'in' ? IN_KINDS : OUT_KINDS, true)) throw new ApiError('Choose what it was for.');
-      if ($t['book'] === 'ask') throw new ApiError('First tell me whose account it is.'); $same = 0; $w = rule_word($t['who']);
+      if ($t['book'] === 'ask') throw new ApiError('First tell me whose account it is.'); $same = 0; $w = rule_word($t['who']); if ($t['payment_id'] && $k !== 'Client payment') tx_unpay($t['id']);
       row_update('bank_tx', ['category' => $k, 'status' => 'ok', 'doubt' => false, 'note' => array_key_exists('note', $b) ? ($txt('note', 300) ?: null) : $t['note']], ['id' => $t['id']]); tx_expense($t['id']);
       if (!empty($b['always']) && $w !== '') { q('INSERT INTO bank_rules (id, direction, word, category, created_at, updated_at) VALUES (?,?,?,?,?,?) ON DUPLICATE KEY UPDATE category = VALUES(category), updated_at = VALUES(updated_at)', [uuid4(), $t['direction'], $w, $k, now_db(), now_db()]);
         foreach (q_all("SELECT id, who FROM bank_tx WHERE status = 'ask' AND doubt = 0 AND direction = ? AND book IN ('lcds','lcgh')", [$t['direction']]) as $o) if (rule_word($o['who']) === $w) { q("UPDATE bank_tx SET category = ?, status = 'ok' WHERE id = ?", [$k, $o['id']]); tx_expense($o['id']); $same++; } }
       $say = 'Sorted as ' . $k . '.' . ($same ? " $same more like it sorted too." : ''); break;
+    case 'pay': $t = q_one('SELECT * FROM bank_tx WHERE id = ?', [$txt('id', 36)]); if (!$t) throw new ApiError('That payment is not there any more.', 404); $say = tx_pay($t, $txt('invoice_id', 36), $txt('payment_id', 36) ?: null); break;
+    case 'unpay': tx_unpay($txt('id', 36)); $say = 'Taken off the invoice.'; break;
     case 'add':   // cash, or a small payment the bank did not email about
       $dir = $txt('direction', 4) === 'in' ? 'in' : 'out'; $k = $txt('category', 40); $amt = (float)str_replace([' ', ','], ['', '.'], $txt('amount', 20)); $d = DateTimeImmutable::createFromFormat('!Y-m-d', $txt('date', 10)); $who = $txt('who', 160);
       if ($who === '') throw new ApiError('Type who or what it was.'); if ($amt <= 0 || $amt > 99999999) throw new ApiError('Type the amount.'); if (!$d || $d->format('Y-m-d') > sa_today()) throw new ApiError('Choose the day it happened.'); if (!in_array($k, $dir === 'in' ? IN_KINDS : OUT_KINDS, true)) throw new ApiError('Choose what it was for.');
       $r = row_insert('bank_tx', ['book' => isset(BOOKS[$b['book'] ?? '']) ? $b['book'] : 'lcds', 'direction' => $dir, 'amount' => round($amt, 2), 'who' => $who, 'how' => 'Typed in', 'happened_at' => sa_stamp($d->format('Y-m-d') . ' 12:00:00'), 'category' => $k, 'status' => 'ok', 'note' => $txt('note', 300) ?: null]); tx_expense($r['id']); $b['month'] = $d->format('Y-m'); $say = 'Written down.'; break;
     case 'remove':
-      $t = q_one('SELECT * FROM bank_tx WHERE id = ? AND line_key IS NULL', [$txt('id', 36)]); if (!$t) throw new ApiError('Payments from the bank stay in the book. Change what it was for instead.'); q("UPDATE bank_tx SET status = 'ask' WHERE id = ?", [$t['id']]); tx_expense($t['id']); q('DELETE FROM bank_tx WHERE id = ?', [$t['id']]); $say = 'Deleted.'; break;
+      $t = q_one('SELECT * FROM bank_tx WHERE id = ? AND line_key IS NULL', [$txt('id', 36)]); if (!$t) throw new ApiError('Payments from the bank stay in the book. Change what it was for instead.'); q("UPDATE bank_tx SET status = 'ask' WHERE id = ?", [$t['id']]); tx_expense($t['id']); tx_unpay($t['id']); q('DELETE FROM bank_tx WHERE id = ?', [$t['id']]); $say = 'Deleted.'; break;
     default: throw new ApiError('Unknown action.');
   }
   return books_page($b) + ['say' => $say];
