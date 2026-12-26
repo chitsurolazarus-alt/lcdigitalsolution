@@ -15,9 +15,11 @@ function date_cell(string $s, int $year): ?string {
   if (preg_match('/^(\d{1,2}) ?([A-Za-z]{3})[a-z]*$/', $s, $m) && ($d = date_create_immutable("$m[1] $m[2] $year"))) { if ($d->format('Y-m-d') > gmdate('Y-m-d', time() + 86400)) $d = $d->modify('-1 year'); return $d->format('Y-m-d'); } return null;
 }
 /** "FNB App Payment To Vodacom 1234*5678 28 Nov" becomes "Vodacom" */
+function hide_numbers(string $s): string { return (string)preg_replace('/\d{5,}(\d{4})(?!\d)/', '..$1', $s); }
 function clean_name(string $d): string {
+  if (preg_match('/declined purch|unsuccessful f/i', $d)) return 'Fee for a declined card payment'; $d = hide_numbers($d);
   $s = trim((string)preg_replace('/\s+/', ' ', $d), " \"'#"); $s = preg_replace('/\b\d{4,6}\*+\d{4}\b|\b\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b(?: \d{4})?$/i', '', $s);
-  $t = preg_replace('/^(?:POS Purchase|Card Purchase|Purchase|FNB App (?:Transfer|Payment|RTC Pmt|Rtc Pmt)(?: (?:To|From))?|FNB OB Pmt|Internet (?:Pmt|Payment|Trf)(?: (?:To|From))?|Magtape (?:Credit|Debit)|Payshap (?:Credit|Payment|Debit)(?: (?:To|From))?|Digital Payment (?:Dt|Cr)|Real Time (?:Credit|Transfer) (?:To|From)?|Send Money(?: App)?(?: Dr)?|Inward (?:Swift|Eft)|Electricity Prepaid|Debit Order|External Debit Order(?: To)?)\s+/i', '', trim((string)$s)); $t = trim((string)preg_replace('/\s+/', ' ', $t)); return mb_substr($t !== '' ? $t : trim($d), 0, 160);
+  $t = preg_replace('/^(?:POS Purchase|Card Purchase|Purchase|Payment To|FNB App (?:Transfer|Payment|RTC Pmt|Rtc Pmt)(?: (?:To|From))?|FNB OB Pmt|Internet (?:Pmt|Payment|Trf)(?: (?:To|From))?|Magtape (?:Credit|Debit)|Payshap (?:Credit|Payment|Debit)(?: (?:To|From))?|Digital Payment (?:Dt|Cr)|Real Time (?:Credit|Transfer) (?:To|From)?|Send Money(?: App)?(?: Dr)?|Inward (?:Swift|Eft)|Electricity Prepaid|Debit Order|External Debit Order(?: To)?)\s+/i', '', trim((string)$s)); $t = trim((string)preg_replace('/\s+/', ' ', $t)); return mb_substr($t !== '' ? $t : trim($d), 0, 160);
 }
 /** Finds the columns by their names, so small changes in the bank's file do not matter. */
 function statement_lines(string $csv): array {
@@ -94,7 +96,7 @@ function statement_take(string $csv, string $accountId): array {
       if (q_val('SELECT 1 FROM bank_tx WHERE st_key = ?', [$key])) { $r['again']++; continue; }
       $t = q_val('SELECT id FROM bank_tx WHERE tail = ? AND direction = ? AND amount = ? AND st_key IS NULL AND ABS(DATEDIFF(happened_at, ?)) <= 5 ORDER BY ABS(DATEDIFF(happened_at, ?)) LIMIT 1', [$a['tail'], $dir, $amt, $l['date'], $l['date']]);
       if ($t) { q('UPDATE bank_tx SET st_key = ? WHERE id = ?', [$key, $t]); $r['known']++; continue; }
-      $who = clean_name($l['text']); $rule = rule_find($dir, $who); $n = row_insert('bank_tx', ['st_key' => $key, 'tail' => $a['tail'], 'book' => $a['book'], 'direction' => $dir, 'amount' => $amt, 'who' => $who, 'how' => 'Statement', 'happened_at' => sa_stamp($l['date'] . ' 12:00:00'), 'guess' => $rule ?? kind_guess($dir, $who, $l['text']), 'line' => mb_substr($l['text'], 0, 400)]);
+      $who = clean_name($l['text']); $rule = rule_find($dir, $who); $n = row_insert('bank_tx', ['st_key' => $key, 'tail' => $a['tail'], 'book' => $a['book'], 'direction' => $dir, 'amount' => $amt, 'who' => $who, 'how' => 'Statement', 'happened_at' => sa_stamp($l['date'] . ' 12:00:00'), 'guess' => $rule ?? kind_guess($dir, $who, $l['text']), 'line' => mb_substr(hide_numbers($l['text']), 0, 400)]);
       if ($rule && $a['book'] !== 'ask') q("UPDATE bank_tx SET category = ?, status = 'ok' WHERE id = ?", [$rule, $n['id']]); $r['added']++; if ($rule && $a['book'] !== 'ask') tx_expense($n['id']);
     }
     db()->commit();
@@ -103,6 +105,13 @@ function statement_take(string $csv, string $accountId): array {
   $miss = (int)q_val("SELECT COUNT(*) FROM bank_tx WHERE tail = ? AND st_key IS NULL AND line_key IS NOT NULL AND happened_at >= ? AND happened_at < DATE_SUB(?, INTERVAL 5 DAY)", [$a['tail'], $from, $to]);
   $p = []; if ($r['added']) $p[] = $r['added'] . ' new'; if ($r['known']) $p[] = $r['known'] . ' you already had'; if ($r['again']) $p[] = $r['again'] . ' from this statement before';
   return ['book' => isset(BOOKS[$a['book']]) ? $a['book'] : null, 'month' => substr($to, 0, 7), 'say' => count($L) . ' lines checked: ' . implode(', ', $p) . '.' . ($miss ? " $miss from the bank emails are not on the statement. Check them in your bank app." : '')];
+}
+
+/** Once: payments from the first statement kept a long card number and unclear fee names. */
+function books_tidy(): void {
+  if (site_setting('books_tidy', '') === '1') return;
+  foreach (q_all("SELECT id, direction, who, line, category, guess FROM bank_tx WHERE st_key IS NOT NULL OR who REGEXP '[0-9]{9}' OR line REGEXP '[0-9]{9}'") as $t) { $who = clean_name((string)$t['who']); $g = $t['guess'] ?: kind_guess($t['direction'], $who, (string)$t['line']); if ($who === 'Fee for a declined card payment') $g = 'Bank fees'; q('UPDATE bank_tx SET who = ?, line = ?, guess = ? WHERE id = ?', [$who, $t['line'] === null ? null : hide_numbers($t['line']), $g, $t['id']]); if ($t['category']) tx_expense($t['id']); }
+  q("INSERT INTO site_settings (id, value, updated_at) VALUES ('books_tidy', '1', ?) ON DUPLICATE KEY UPDATE value = '1'", [now_db()]);
 }
 
 /* ------------------------------------------------------------------ slips ------------------------------------------------------------------ */
@@ -115,7 +124,7 @@ function slip_set(string $id, string $path): void {
 /* ------------------------------------------------------------------ warnings ------------------------------------------------------------------ */
 function books_warnings(string $book): array {
   $o = []; $t = sa_today(); $hide = json_decode(site_setting('books_seen', '[]'), true) ?: []; $say = function (string $k, string $s) use (&$o, $hide) { if (!in_array($k, $hide, true)) $o[] = ['key' => $k, 'say' => $s]; };
-  foreach (q_all("SELECT MIN(a.id) id, a.who, a.amount, DATE(MAX(b.happened_at)) d FROM bank_tx a JOIN bank_tx b ON b.book = a.book AND b.direction = 'out' AND b.who = a.who AND b.amount = a.amount AND b.id > a.id AND ABS(TIMESTAMPDIFF(HOUR, a.happened_at, b.happened_at)) <= 24 WHERE a.book = ? AND a.direction = 'out' AND COALESCE(a.how,'') NOT IN ('Cash','Typed in') AND a.happened_at >= DATE_SUB(?, INTERVAL 45 DAY) AND COALESCE(a.category,'') NOT IN ('Between my accounts','Money to me') GROUP BY a.who, a.amount, DATE(a.happened_at) LIMIT 5", [$book, $t]) as $r) $say('twice-' . substr($r['id'], 0, 12), $r['who'] . ' took ' . rand2($r['amount']) . ' twice around ' . pretty_day($r['d']) . '. Check that it is right.');
+  foreach (q_all("SELECT MIN(a.id) id, a.who, a.amount, DATE(MAX(b.happened_at)) d FROM bank_tx a JOIN bank_tx b ON b.book = a.book AND b.direction = 'out' AND b.who = a.who AND b.amount = a.amount AND b.id > a.id AND ABS(TIMESTAMPDIFF(HOUR, a.happened_at, b.happened_at)) <= 24 WHERE a.book = ? AND a.direction = 'out' AND COALESCE(a.how,'') NOT IN ('Cash','Typed in') AND a.happened_at >= DATE_SUB(?, INTERVAL 45 DAY) AND COALESCE(a.category, a.guess, '') NOT IN ('Between my accounts','Money to me','Bank fees') GROUP BY a.who, a.amount, DATE(a.happened_at) LIMIT 5", [$book, $t]) as $r) $say('twice-' . substr($r['id'], 0, 12), $r['who'] . ' took ' . rand2($r['amount']) . ' twice around ' . pretty_day($r['d']) . '. Check that it is right.');
   $g = []; foreach (q_all("SELECT who, amount, happened_at FROM bank_tx WHERE book = ? AND direction = 'out' AND status = 'ok' AND category IN ('Hosting','Software','Data') AND happened_at >= DATE_SUB(?, INTERVAL 100 DAY) ORDER BY happened_at", [$book, $t]) as $r) $g[rule_word($r['who'])][] = $r;
   foreach ($g as $w => $l) if (count($l) > 1) { [$x, $y] = array_slice($l, -2); $gap = (strtotime($y['happened_at']) - strtotime($x['happened_at'])) / 86400; if ($gap >= 25 && $gap <= 36 && (float)$y['amount'] > (float)$x['amount'] * 1.05) $say('up-' . md5($w . $y['happened_at']), $y['who'] . ' went up from ' . rand2($x['amount']) . ' to ' . rand2($y['amount']) . ' a month.'); }
   $cost = (float)q_val("SELECT COALESCE(SUM(amount),0) / 3 FROM bank_tx WHERE book = ? AND direction = 'out' AND status = 'ok' AND category NOT IN ('Money to me','Between my accounts','Tax') AND happened_at >= DATE_SUB(?, INTERVAL 3 MONTH)", [$book, $t]);

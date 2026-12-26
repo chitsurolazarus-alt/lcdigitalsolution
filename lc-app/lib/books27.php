@@ -43,7 +43,7 @@ function kind_guess(string $dir, string $who, string $how): ?string {
   if ($dir === 'in') return preg_match('/lazarus|chitsuro/', $w) ? 'Money I put in' : (preg_match('/refund|revers/', $w) ? 'Refund' : 'Client payment');
   foreach (['Hosting' => 'domains?\.?co|domains|afrihost|xneelo|hetzner|godaddy|namecheap|hostinger|vercel|supabase|cpanel|1-?grid', 'Software' => 'claude|anthropic|openai|chatgpt|google|apple|canva|github|microsoft|adobe|figma|cloudflare|envato|elevenlabs|zoom', 'Data' => 'vodacom|mtn|telkom|cell ?c|\brain\b|airtime|data bundle|bundles',
     'Transport' => 'bolt|uber|indrive|shell|engen|\bbp\b|sasol|astron|total ?energies|caltex|gautrain|flysafair|airlink|lift air|parking|tolls?', 'Meals' => 'mrd|mr d|kfc|nandos|steers|mcdonald|debonairs|pnp|pick n pay|checkers|woolworths|shoprite|spar|restaurant|cafe|coffee|fresh x', 'Equipment' => 'takealot|amazon|incredible|evetech|istore|hifi|computer',
-    'Marketing' => 'facebook|\bmeta\b|facebk|tiktok|linkedin|instagram|print|vistaprint|signs?', 'Tax' => '\bsars\b', 'Bank fees' => 'service fee|bank charge|monthly fee|\bfnb\b|commission', 'Money to me' => 'lazarus|chitsuro|cash'] as $k => $re) if (preg_match("/$re/u", $w)) return $k;
+    'Marketing' => 'facebook|\bmeta\b|facebk|tiktok|linkedin|instagram|print|vistaprint|signs?', 'Tax' => '\bsars\b', 'Bank fees' => 'service fee|#\s*\w* ?fees?|\bfooi|declined|bank charge|monthly fee|\bfnb\b|commission', 'Money to me' => 'lazarus|chitsuro|cash'] as $k => $re) if (preg_match("/$re/u", $w)) return $k;
   return null;
 }
 /** The part of a name that stays the same every time, so one answer works for the next payment too. */
@@ -154,6 +154,7 @@ function books_tell(array $l): void {
 
 /* ------------------------------------------------------------------ the Accountant page ------------------------------------------------------------------ */
 function books_page(array $b): array {
+  books_tidy();
   $book = isset(BOOKS[$b['book'] ?? '']) ? $b['book'] : 'lcds'; $m = preg_match('/^20\d\d-(0[1-9]|1[0-2])$/', (string)($b['month'] ?? '')) ? $b['month'] : substr(sa_today(), 0, 7);
   $c = 'id, tail, book, direction, amount, who, how, happened_at, category, guess, status, doubt, note, slip, made_expense, (line_key IS NULL AND st_key IS NULL) typed, (SELECT CONCAT_WS(\'|\', i.invoice_number, i.client_name, COALESCE(i.client_phone, \'\'), COALESCE(i.client_email, \'\'), i.total - i.amount_paid) FROM payments p JOIN invoices i ON i.id = p.invoice_id WHERE p.id = bank_tx.payment_id) paid_for'; $in = [$book, "$m-01", (new DateTimeImmutable("$m-01"))->modify('+1 month')->format('Y-m-d')];
   $by = q_all("SELECT direction, category, SUM(amount) total, COUNT(*) n FROM bank_tx WHERE book = ? AND happened_at >= ? AND happened_at < ? AND status = 'ok' GROUP BY direction, category ORDER BY total DESC", $in); $s = ['in' => 0.0, 'client' => 0.0, 'cost' => 0.0, 'me' => 0.0, 'tax' => 0.0];
