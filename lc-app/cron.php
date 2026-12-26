@@ -24,6 +24,7 @@ $step = function (string $name, callable $fn) use (&$notes, &$failed) {
 if ($job === 'watch') $step('new emails', function () { schema_map(); require_once __DIR__ . '/lib/chat.php'; return mail_watch(); });
 
 if ($job === 'daily') {
+  $step('tax dates', function () { schema_map(); require_once __DIR__ . '/lib/tax27.php'; return tax_nudge(); });
   $step('booking pages', function () { schema_map(); require_once __DIR__ . '/lib/shops27.php'; return bk_daily(); });
   $step('recurring invoices', function () {
     require_once __DIR__ . '/lib/invoicing.php';
