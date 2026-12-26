@@ -25,6 +25,7 @@ if ($job === 'watch') $step('new emails', function () { schema_map(); require_on
 
 if ($job === 'daily') {
   $step('tax dates', function () { schema_map(); require_once __DIR__ . '/lib/tax27.php'; return tax_nudge(); });
+  $step('accountant', function () { require_once __DIR__ . '/lib/books29.php'; return books_auto() . ' sorted by itself'; });
   $step('booking pages', function () { schema_map(); require_once __DIR__ . '/lib/shops27.php'; return bk_daily(); });
   $step('recurring invoices', function () {
     require_once __DIR__ . '/lib/invoicing.php';

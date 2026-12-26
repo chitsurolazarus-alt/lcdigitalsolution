@@ -6,9 +6,9 @@ require_once __DIR__ . '/site27.php';
 require_once __DIR__ . '/push.php';
 
 const BOOKS = ['lcds' => 'L.C Digital Solution', 'lcgh' => 'LC Global Holdings'];
-const OUT_KINDS = ['Hosting', 'Software', 'Transport', 'Data', 'Equipment', 'Freelancers', 'Marketing', 'Meals', 'Bank fees', 'Tax', 'Other', 'Money to me', 'Between my accounts'];
-const IN_KINDS = ['Client payment', 'Money I put in', 'Refund', 'Loan', 'Other money in', 'Between my accounts'];
-const NOT_COST = ['Money to me', 'Between my accounts', 'Tax'];   // money that leaves the bank but is not a business expense
+const OUT_KINDS = ['Hosting', 'Software', 'Transport', 'Data', 'Equipment', 'Freelancers', 'Marketing', 'Meals', 'Bank fees', 'Tax', 'Driver pay', 'Fuel', 'Car costs', 'Other', 'Money to me', 'Saving for a goal', 'Between my accounts'];
+const IN_KINDS = ['Client payment', 'Money I put in', 'Refund', 'Loan', 'Other money in', 'Back from savings', 'Between my accounts'];
+const NOT_COST = ['Money to me', 'Between my accounts', 'Tax', 'Saving for a goal'];   // money that leaves the bank but is not a business expense
 
 function upgrade_books(): void {
   $e = ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
@@ -41,6 +41,7 @@ function fnb_parse(string $text, int $mailTime): ?array {
 function kind_guess(string $dir, string $who, string $how): ?string {
   if ($dir === 'move') return 'Between my accounts'; $w = strtolower("$who $how");
   if ($dir === 'in') return preg_match('/lazarus|chitsuro/', $w) ? 'Money I put in' : (preg_match('/refund|revers/', $w) ? 'Refund' : 'Client payment');
+  if (preg_match('/\binvest|\bsavings?\b|notice account|money maximi/u', $w)) return 'Saving for a goal';
   foreach (['Hosting' => 'domains?\.?co|domains|afrihost|xneelo|hetzner|godaddy|namecheap|hostinger|vercel|supabase|cpanel|1-?grid', 'Software' => 'claude|anthropic|openai|chatgpt|google|apple|canva|github|microsoft|adobe|figma|cloudflare|envato|elevenlabs|zoom', 'Data' => 'vodacom|mtn|telkom|cell ?c|\brain\b|airtime|data bundle|bundles',
     'Transport' => 'bolt|uber|indrive|shell|engen|\bbp\b|sasol|astron|total ?energies|caltex|gautrain|flysafair|airlink|lift air|parking|tolls?', 'Meals' => 'mrd|mr d|kfc|nandos|steers|mcdonald|debonairs|pnp|pick n pay|checkers|woolworths|shoprite|spar|restaurant|cafe|coffee|fresh x', 'Equipment' => 'takealot|amazon|incredible|evetech|istore|hifi|computer',
     'Marketing' => 'facebook|\bmeta\b|facebk|tiktok|linkedin|instagram|print|vistaprint|signs?', 'Tax' => '\bsars\b', 'Bank fees' => 'service fee|#[^#]*\bfees?\b|\bfooi|declined|bank charge|monthly fee|\bfnb\b|commission', 'Money to me' => 'lazarus|chitsuro|cash'] as $k => $re) if (preg_match("/$re/u", $w)) return $k;
@@ -72,7 +73,7 @@ function books_add(array $x): ?array {
 }
 /** The bank's own clock time is kept as it is, so a payment at 00:30 stays on the right day. */
 function sa_stamp(string $at): string { return str_replace(' ', 'T', $at) . 'Z'; }
-function rule_find(string $dir, string $who): ?string { $w = rule_word($who); return $w === '' ? null : (q_val('SELECT category FROM bank_rules WHERE direction = ? AND word = ?', [$dir, $w]) ?: null); }
+function rule_find(string $dir, string $who): ?string { $w = rule_word($who); return $w === '' ? null : (q_val('SELECT category FROM bank_rules WHERE direction = ? AND word = ? AND category <> \'?\'', [$dir, $w]) ?: null); }
 /* ------------------------------------------------------------------ client payments and invoices ------------------------------------------------------------------ */
 /** Step 2 needs to remember which payment on which invoice the money became. */
 function upgrade_books2(): void {
@@ -146,24 +147,23 @@ function tx_expense(string $id): void {
 function rand2($n): string { return 'R' . number_format((float)$n, 2, '.', ' '); }
 /** One message on your phone for everything that just came in. */
 function books_tell(array $l): void {
-  if (!$l) return; $ask = array_filter($l, fn($r) => $r['status'] !== 'ok');
-  if (count($l) === 1 && $l[0]['direction'] === 'in' && !$l[0]['new_account'] && !$l[0]['doubt'] && ($m = tx_matches($l[0], q_all(OPEN_INV))) && $m[0]['score'] >= 4) { push_me(rand2($l[0]['amount']) . ' came in', 'Looks like ' . $m[0]['client'] . ' paid ' . $m[0]['number'] . '. Tap to confirm.', 'books', 'books'); return; }
-  if (count($l) === 1) { $r = $l[0]; push_me(rand2($r['amount']) . ($r['direction'] === 'in' ? ' came in' : ' went out'), $r['who'] . ($r['new_account'] ? '. New account: tell me whose it is.' : ($ask ? '. Tap to sort it.' : '. Sorted as ' . $r['guess'] . '.')), 'books', 'books'); return; }
-  $sum = fn($d) => array_sum(array_map(fn($r) => $r['direction'] === $d ? (float)$r['amount'] : 0, $l)); push_me(count($l) . ' payments written down', rand2($sum('in')) . ' in, ' . rand2($sum('out')) . ' out' . ($ask ? '. ' . count($ask) . ' to sort.' : '.'), 'books', 'books');
+  // quiet unless something looks wrong: everything it is unsure of goes into one email at the end of the day
+  foreach ($l as $r) if ($r['doubt']) { push_me('Check this one', rand2($r['amount']) . ', ' . $r['who'] . '. I could not confirm that FNB sent it.', 'books', 'books'); return; }
+  foreach ($l as $r) if ($r['new_account']) { push_me('A new bank account', 'Tell your accountant whose it is.', 'books', 'books'); return; }
 }
 
 /* ------------------------------------------------------------------ the Accountant page ------------------------------------------------------------------ */
 function books_page(array $b): array {
-  books_tidy();
+  books_tidy(); books_auto();
   $book = isset(BOOKS[$b['book'] ?? '']) ? $b['book'] : 'lcds'; $m = preg_match('/^20\d\d-(0[1-9]|1[0-2])$/', (string)($b['month'] ?? '')) ? $b['month'] : substr(sa_today(), 0, 7);
-  $c = 'id, tail, book, direction, amount, who, how, happened_at, category, guess, status, doubt, note, slip, made_expense, (line_key IS NULL AND st_key IS NULL) typed, (SELECT CONCAT_WS(\'|\', i.invoice_number, i.client_name, COALESCE(i.client_phone, \'\'), COALESCE(i.client_email, \'\'), i.total - i.amount_paid) FROM payments p JOIN invoices i ON i.id = p.invoice_id WHERE p.id = bank_tx.payment_id) paid_for'; $in = [$book, "$m-01", (new DateTimeImmutable("$m-01"))->modify('+1 month')->format('Y-m-d')];
+  $c = 'id, tail, book, direction, amount, who, how, happened_at, category, guess, status, doubt, note, slip, made_expense, auto, (line_key IS NULL AND st_key IS NULL) typed, (SELECT CONCAT_WS(\'|\', i.invoice_number, i.client_name, COALESCE(i.client_phone, \'\'), COALESCE(i.client_email, \'\'), i.total - i.amount_paid) FROM payments p JOIN invoices i ON i.id = p.invoice_id WHERE p.id = bank_tx.payment_id) paid_for'; $in = [$book, "$m-01", (new DateTimeImmutable("$m-01"))->modify('+1 month')->format('Y-m-d')];
   $by = q_all("SELECT direction, category, SUM(amount) total, COUNT(*) n FROM bank_tx WHERE book = ? AND happened_at >= ? AND happened_at < ? AND status = 'ok' GROUP BY direction, category ORDER BY total DESC", $in); $s = ['in' => 0.0, 'client' => 0.0, 'cost' => 0.0, 'me' => 0.0, 'tax' => 0.0];
-  foreach ($by as $r) { $v = (float)$r['total']; if ($r['category'] === 'Between my accounts') continue; if ($r['direction'] === 'in') { $s['in'] += $v; if (in_array($r['category'], ['Client payment', 'Other money in'], true)) $s['client'] += $v; if ($r['category'] === 'Refund') $s['cost'] -= $v; } elseif ($r['category'] === 'Money to me') $s['me'] += $v; elseif ($r['category'] === 'Tax') $s['tax'] += $v; else $s['cost'] += $v; }
+  foreach ($by as $r) { $v = (float)$r['total']; if (in_array($r['category'], ['Between my accounts', 'Saving for a goal', 'Back from savings'], true)) continue; if ($r['direction'] === 'in') { $s['in'] += $v; if (in_array($r['category'], ['Client payment', 'Other money in'], true)) $s['client'] += $v; if ($r['category'] === 'Refund') $s['cost'] -= $v; } elseif ($r['category'] === 'Money to me') $s['me'] += $v; elseif ($r['category'] === 'Tax') $s['tax'] += $v; else $s['cost'] += $v; }
   $open = q_all(OPEN_INV . ' ORDER BY created_at DESC LIMIT 300'); $match = function (array $l) use ($open) { foreach ($l as &$r) $r['match'] = $r['direction'] === 'in' && !$r['paid_for'] && ($r['status'] === 'ask' || $r['category'] === 'Client payment') ? tx_matches($r, $open) : []; return $l; };
   return ['open' => array_map(fn($i) => ['id' => $i['id'], 'number' => $i['invoice_number'], 'client' => $i['client_name'], 'balance' => invoice_due($i)['balance']], $open), 'book' => $book, 'month' => $m, 'today' => sa_today(), 'books' => BOOKS, 'out_kinds' => OUT_KINDS, 'in_kinds' => IN_KINDS, 'sum' => $s + ['made' => round($s['client'] - $s['cost'], 2)], 'by' => $by,
     'accounts' => q_all('SELECT id, tail, label, book, balance, balance_at, last_mail FROM bank_accounts ORDER BY created_at'),
     'ask' => $match(q_all("SELECT $c FROM bank_tx WHERE status = 'ask' AND book IN (?, 'ask') ORDER BY happened_at DESC LIMIT 200", [$book])), 'other_ask' => (int)q_val("SELECT COUNT(*) FROM bank_tx WHERE status = 'ask' AND book NOT IN (?, 'ask')", [$book]),
-    'list' => $match(q_all("SELECT $c FROM bank_tx WHERE book = ? AND happened_at >= ? AND happened_at < ? AND status = 'ok' ORDER BY happened_at DESC LIMIT 500", $in)), 'ai' => (string)cfg('claude_api_key', '') !== '', 'warn' => books_warnings($book), 'tax' => tax_view(null, $m . '-15'), 'plan' => tax_plan(), 'inbox' => (string)cfg('mail_from', cfg('smtp_user', ''))];
+    'list' => $match(q_all("SELECT $c FROM bank_tx WHERE book = ? AND happened_at >= ? AND happened_at < ? AND status = 'ok' ORDER BY happened_at DESC LIMIT 500", $in)), 'ai' => (string)cfg('claude_api_key', '') !== '', 'warn' => books_warnings($book), 'tax' => tax_view(null, $m . '-15'), 'plan' => tax_plan(), 'health' => books_health(), 'goals' => goals_view(), 'inbox' => (string)cfg('mail_from', cfg('smtp_user', ''))];
 }
 function books_set(array $b): array {
   $say = null; $txt = fn($k, $n) => mb_substr(trim((string)($b[$k] ?? '')), 0, $n);
@@ -177,8 +177,9 @@ function books_set(array $b): array {
     case 'sort':
       $t = q_one('SELECT * FROM bank_tx WHERE id = ?', [$txt('id', 36)]); $k = $txt('category', 40); if (!$t) throw new ApiError('That payment is not there any more.', 404); if (!in_array($k, $t['direction'] === 'in' ? IN_KINDS : OUT_KINDS, true)) throw new ApiError('Choose what it was for.');
       if ($t['book'] === 'ask') throw new ApiError('First tell me whose account it is.'); $same = 0; $w = rule_word($t['who']); if ($t['payment_id'] && $k !== 'Client payment') tx_unpay($t['id']);
-      row_update('bank_tx', ['category' => $k, 'status' => 'ok', 'doubt' => false, 'note' => array_key_exists('note', $b) ? ($txt('note', 300) ?: null) : $t['note']], ['id' => $t['id']]); tx_expense($t['id']);
+      row_update('bank_tx', ['category' => $k, 'status' => 'ok', 'doubt' => false, 'auto' => false, 'note' => array_key_exists('note', $b) ? ($txt('note', 300) ?: null) : $t['note']], ['id' => $t['id']]); tx_expense($t['id']);
       foreach (array_slice(array_diff(array_filter((array)($b['ids'] ?? []), 'is_string'), [$t['id']]), 0, 200) as $i) if (($o = q_one("SELECT id, who FROM bank_tx WHERE id = ? AND status = 'ask' AND doubt = 0 AND direction = ? AND book = ?", [mb_substr($i, 0, 36), $t['direction'], $t['book']])) && rule_word($o['who']) === $w) { q("UPDATE bank_tx SET category = ?, status = 'ok' WHERE id = ?", [$k, $o['id']]); tx_expense($o['id']); $same++; }
+      if (empty($b['always']) && !empty($b['learn'])) books_learn($t, $k);
       if (!empty($b['always']) && $w !== '') { q('INSERT INTO bank_rules (id, direction, word, category, created_at, updated_at) VALUES (?,?,?,?,?,?) ON DUPLICATE KEY UPDATE category = VALUES(category), updated_at = VALUES(updated_at)', [uuid4(), $t['direction'], $w, $k, now_db(), now_db()]);
         foreach (q_all("SELECT id, who FROM bank_tx WHERE status = 'ask' AND doubt = 0 AND direction = ? AND book IN ('lcds','lcgh')", [$t['direction']]) as $o) if (rule_word($o['who']) === $w) { q("UPDATE bank_tx SET category = ?, status = 'ok' WHERE id = ?", [$k, $o['id']]); tx_expense($o['id']); $same++; } }
       $say = 'Sorted as ' . $k . '.' . ($same ? " $same more like it sorted too." : ''); break;
@@ -186,6 +187,7 @@ function books_set(array $b): array {
     case 'statement': if (strlen((string)($b['csv'] ?? '')) > 1800000) throw new ApiError('That file is too big. Send one month at a time.'); $r = statement_take((string)($b['csv'] ?? ''), $txt('account', 36)); if ($r['book']) $b['book'] = $r['book']; $b['month'] = $r['month']; $say = $r['say']; break;
     case 'slip': slip_set($txt('id', 36), $txt('path', 300)); $say = $txt('path', 300) !== '' ? 'Slip saved.' : 'Slip removed.'; break;
     case 'hide': $h = json_decode(site_setting('books_seen', '[]'), true) ?: []; $h[] = $txt('key', 60); $v = json_encode(array_values(array_slice(array_unique($h), -200))); q('INSERT INTO site_settings (id, value, updated_at) VALUES (?,?,?) ON DUPLICATE KEY UPDATE value = VALUES(value), updated_at = VALUES(updated_at)', ['books_seen', $v, now_db()]); break;
+    case 'goals': case 'bolt': $say = goals_set($b); break;
     case 'tax-setup': case 'tax-done': $say = tax_set($b); break;
     case 'pct': $p = (float)str_replace(',', '.', $txt('pct', 8)); if ($p < 0 || $p > 60) throw new ApiError('Choose a number from 0 to 60.'); q('INSERT INTO site_settings (id, value, updated_at) VALUES (?,?,?) ON DUPLICATE KEY UPDATE value = VALUES(value), updated_at = VALUES(updated_at)', ['tax_pct', (string)$p, now_db()]); break;
     case 'folder': return ['url' => tax_folder((preg_match('/^20\d\d-\d\d$/', (string)($b['month'] ?? '')) ? $b['month'] : substr(sa_today(), 0, 7)) . '-15')];
