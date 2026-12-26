@@ -43,7 +43,7 @@ function kind_guess(string $dir, string $who, string $how): ?string {
   if ($dir === 'in') return preg_match('/lazarus|chitsuro/', $w) ? 'Money I put in' : (preg_match('/refund|revers/', $w) ? 'Refund' : 'Client payment');
   foreach (['Hosting' => 'domains?\.?co|domains|afrihost|xneelo|hetzner|godaddy|namecheap|hostinger|vercel|supabase|cpanel|1-?grid', 'Software' => 'claude|anthropic|openai|chatgpt|google|apple|canva|github|microsoft|adobe|figma|cloudflare|envato|elevenlabs|zoom', 'Data' => 'vodacom|mtn|telkom|cell ?c|\brain\b|airtime|data bundle|bundles',
     'Transport' => 'bolt|uber|indrive|shell|engen|\bbp\b|sasol|astron|total ?energies|caltex|gautrain|flysafair|airlink|lift air|parking|tolls?', 'Meals' => 'mrd|mr d|kfc|nandos|steers|mcdonald|debonairs|pnp|pick n pay|checkers|woolworths|shoprite|spar|restaurant|cafe|coffee|fresh x', 'Equipment' => 'takealot|amazon|incredible|evetech|istore|hifi|computer',
-    'Marketing' => 'facebook|\bmeta\b|facebk|tiktok|linkedin|instagram|print|vistaprint|signs?', 'Tax' => '\bsars\b', 'Bank fees' => 'service fee|#\s*\w* ?fees?|\bfooi|declined|bank charge|monthly fee|\bfnb\b|commission', 'Money to me' => 'lazarus|chitsuro|cash'] as $k => $re) if (preg_match("/$re/u", $w)) return $k;
+    'Marketing' => 'facebook|\bmeta\b|facebk|tiktok|linkedin|instagram|print|vistaprint|signs?', 'Tax' => '\bsars\b', 'Bank fees' => 'service fee|#[^#]*\bfees?\b|\bfooi|declined|bank charge|monthly fee|\bfnb\b|commission', 'Money to me' => 'lazarus|chitsuro|cash'] as $k => $re) if (preg_match("/$re/u", $w)) return $k;
   return null;
 }
 /** The part of a name that stays the same every time, so one answer works for the next payment too. */
