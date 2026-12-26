@@ -87,7 +87,7 @@ function replies_check(int $gap = 0): string {
   $stamp = APP_DIR . '/cache/mail-look'; if ($gap && is_file($stamp) && filemtime($stamp) > time() - $gap) return 'looked a moment ago';
   if (!mail_configured()) return 'email is not set up'; $lock = fopen(APP_DIR . '/cache/mail-look.lock', 'c'); if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) return 'already looking';
   @touch($stamp); clearstatcache(); schema_map(); if (session_status() === PHP_SESSION_ACTIVE) session_write_close(); @set_time_limit(150);
-  try { $r = replies_look(); promise_nudge(); require_once __DIR__ . '/books29.php'; books_auto(); plan_tell(); books_week(); tax_nudge(); books_help(); } finally { flock($lock, LOCK_UN); }
+  try { $r = replies_look(); promise_nudge(); require_once __DIR__ . '/books29.php'; books_auto(); require_once __DIR__ . '/viewers27.php'; viewers_ask(); plan_tell(); books_week(); tax_nudge(); books_help(); } finally { flock($lock, LOCK_UN); }
   return $r;
 }
 function replies_look(): string {

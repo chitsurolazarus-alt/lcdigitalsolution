@@ -1,5 +1,5 @@
 <?php
-// The director's page: look at the accountant, change nothing.
+// The director's page: look at the accountant, and say what your own card payments were for.
 require __DIR__ . '/_boot.php';
 require_once APP_DIR . '/lib/viewers27.php';
 api(function () {
@@ -10,6 +10,7 @@ api(function () {
     case 'code': return view_code($b);
     case 'password': return view_password($b);
     case 'login': return view_login($b);
+    case 'answer': return view_answer($b);
     case 'home': return view_home($b);
     case 'logout': view_cookie('', time() - 3600); return ['ok' => true];
   }
