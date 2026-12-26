@@ -21,7 +21,7 @@ function clean_name(string $d): string {
 }
 /** Finds the columns by their names, so small changes in the bank's file do not matter. */
 function statement_lines(string $csv): array {
-  $csv = preg_replace('/^\xEF\xBB\xBF/', '', $csv); if (!mb_check_encoding($csv, 'UTF-8')) $csv = mb_convert_encoding($csv, 'UTF-8', 'Windows-1252'); if (str_starts_with($csv, '%PDF')) throw new ApiError('That is a PDF. Download the statement from FNB as CSV.');
+  $csv = preg_replace('/^\xEF\xBB\xBF/', '', $csv); if (!mb_check_encoding($csv, 'UTF-8')) $csv = mb_convert_encoding($csv, 'UTF-8', 'Windows-1252'); if (str_starts_with($csv, 'PDFLINES')) return pdf_lines($csv); if (str_starts_with($csv, '%PDF')) throw new ApiError('The page is out of date. Close it, open it again and upload the PDF once more.');
   $L = preg_split('/\r\n|\r|\n/', $csv); $sep = substr_count($csv, ';') > substr_count($csv, ',') ? ';' : ','; $col = null; $acc = ''; $o = []; $year = (int)substr(sa_today(), 0, 4);
   foreach ($L as $line) {
     if (trim($line) === '') continue; $c = array_map(fn($x) => trim((string)$x, " \"'"), str_getcsv($line, $sep, '"', '')); $low = array_map('strtolower', $c);
@@ -32,8 +32,53 @@ function statement_lines(string $csv): array {
     if ($col['amount'] !== null) $a = money_cell($c[$col['amount']] ?? ''); else { $x = money_cell($c[$col['debit']] ?? ''); $y = money_cell($c[$col['credit']] ?? ''); $a = $y ? abs($y) : ($x ? -abs($x) : null); } if (!$a) continue;
     $t = []; foreach ($col['text'] as $k) if (($c[$k] ?? '') !== '' && !in_array($c[$k], $t, true)) $t[] = $c[$k]; $o[] = ['date' => $d, 'amount' => round($a, 2), 'balance' => $col['balance'] !== null ? money_cell($c[$col['balance']] ?? '') : null, 'text' => implode(' ', $t) ?: 'Bank payment'];
   }
-  if (!$o) throw new ApiError('I could not read this file. Download it from FNB as CSV, or send it to Claude so the accountant can learn it.'); if (count($o) > 5000) throw new ApiError('That is more than 5 000 lines. Send one month at a time.');
+  if (!$o) throw new ApiError('I could not read this file. Choose the PDF statement you got from FNB, or send a screenshot of it to Claude so the accountant can learn it.'); if (count($o) > 5000) throw new ApiError('That is more than 5 000 lines. Send one month at a time.');
   return [$acc, $o];
+}
+/**
+ * FNB's PDFs. The page sends the words with their places: "page|y|height<tab>x~words<tab>x~words". Two layouts: the monthly statement ("05 Feb  Shop  170.00  1,200.00Cr  0.50",
+ * where only money in says Cr) and the transaction history ("2026-12-02  Shop  ZAR  -65.50  0.00  725.84"). Every line must agree with the bank's own balance, or nothing is saved.
+ */
+function pdf_lines(string $raw): array {
+  $L = []; foreach (array_slice(explode("\n", $raw), 1) as $r) { $c = explode("\t", $r); if (count($c) < 2) continue; [$pg, $y, $h] = array_map('floatval', array_pad(explode('|', $c[0]), 3, 0)); $cells = []; foreach (array_slice($c, 1) as $x) { [$a, $t] = array_pad(explode('~', $x, 2), 2, ''); $t = trim((string)preg_replace('/\s+/u', ' ', $t)); if ($t !== '') $cells[] = [(float)$a, $t]; } if ($cells) $L[] = ['p' => $pg, 'y' => $y, 'h' => max(4, $h), 'c' => $cells, 't' => implode(' ', array_column($cells, 1))]; }
+  if (!$L) throw new ApiError('This PDF is only a picture, so I cannot read the words in it. Download the statement again from the FNB app.');
+  $D = '(\d{4}[-\/]\d{2}[-\/]\d{2}|\d{1,2} ?(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*(?: \d{4})?|\d{2}\/\d{2}\/\d{4})'; $M = '[-+(]?R? ?-?\d{1,3}(?:[ ,]\d{3})*\.\d{2}\)? ?(?:Cr|Dr|-)?|[-+]?R?\d+\.\d{2} ?(?:Cr|Dr|-)?';
+  $all = implode("\n", array_column($L, 't')); $hist = (bool)preg_match('/Currency\s+Amount\s+Service\s+Fee|\bZAR\s+-?[\d ,]+\.\d{2}\s+-?[\d ,]+\.\d{2}\s+-?[\d ,]+\.\d{2}/i', $all);
+  $from = $to = null; if (preg_match('/(\d{1,2} [A-Za-z]{3,9} \d{4}) to (\d{1,2} [A-Za-z]{3,9} \d{4})/', $all, $m)) { $from = date_cell($m[1], 0); $to = date_cell($m[2], 0); } $year = (int)substr($to ?? sa_today(), 0, 4);
+  $rows = []; $descX = null; $acc = '';
+  foreach ($L as $i => &$l) {
+    foreach ($l['c'] as $c) if (preg_match('/^Description/i', $c[1]) && preg_match('/\bDate\b/i', $l['t'])) $descX = $c[0];
+    if (!$rows && $acc === '' && preg_match('/(?<!\d)(6\d{10})(?!\d)/', $l['t'], $m)) $acc = $m[1];
+    if (!preg_match("/^$D\\b/i", $l['t'], $m)) continue; $rest = trim(substr($l['t'], strlen($m[0]))); $nums = [];
+    // the numbers at the end of the line, taken from their own columns so a number inside a name is never money
+    $cells = $l['c']; while ($cells && count($nums) < 3 && preg_match("/^(?:ZAR )?((?:$M)(?: (?:$M))*)$/i", end($cells)[1])) { $x = array_pop($cells); preg_match_all("/$M/i", $x[1], $n); $nums = array_merge($n[0], $nums); }
+    if (count($nums) < 2) { if (!preg_match("/^(.*?)\s*(?:ZAR )?($M) ($M)(?: ($M))?$/i", $rest, $n)) continue; $nums = array_values(array_filter(array_slice($n, 2), fn($x) => $x !== '')); $text = $n[1]; }
+    else { $text = trim(implode(' ', array_column($cells, 1))); $text = trim((string)preg_replace("/^$D\\b/i", '', $text, 1)); }
+    $text = trim((string)preg_replace('/\s*\bZAR$/', '', $text)); $d = date_cell(str_replace('/', '-', $m[1]), $year) ?? date_cell($m[1], $year); if (!$d) continue; if ($from && !preg_match('/\d{4}/', $m[1])) foreach ([substr($from, 0, 4), substr($to, 0, 4)] as $yy) { $z = $yy . substr($d, 4); if ($z >= $from && $z <= $to) { $d = $z; break; } }
+    $n = array_map(fn($x) => money_cell($x), $nums); $first = trim($nums[0]);
+    if ($hist && count($n) >= 3) [$amt, $fee, $bal] = $n; else { [$amt, $bal] = $n; $fee = 0; $amt = preg_match('/Cr$/i', $first) ? abs($amt) : -abs($amt); }
+    $l['row'] = count($rows); $rows[] = ['date' => $d, 'amount' => $amt, 'fee' => abs((float)$fee), 'balance' => $bal, 'text' => $text, 'at' => $i];
+  } unset($l);
+  if (!$rows) throw new ApiError('I could not find any payments in this PDF. Choose the bank statement or the transaction history from FNB, or send a screenshot of it to Claude so the accountant can learn it.');
+  if (count($rows) > 5000) throw new ApiError('That is more than 5 000 lines. Send one month at a time.');
+  // long names run over more than one line: each extra line belongs to the payment it sits closest to, cut at the widest gap between two payments
+  $isWrap = fn($l) => !isset($l['row']) && $descX !== null && abs($l['c'][0][0] - $descX) <= 8 && count($l['c']) === 1; $add = [];
+  foreach ($rows as $n => $r) {
+    $i = $r['at']; for ($j = $i + 1; isset($L[$j]) && $L[$j]['p'] === $L[$i]['p'] && $isWrap($L[$j]); $j++); $end = $j; $next = isset($L[$j]['row']) && $L[$j]['p'] === $L[$i]['p'];
+    if ($next && $end > $i + 1) { $best = -1; $cut = $end; for ($k = $i + 1; $k <= $end; $k++) { $g = abs($L[$k]['y'] - $L[$k - 1]['y']); if ($g > $best + 0.6) { $best = $g; $cut = $k; } } } else $cut = $end;
+    for ($k = $i + 1; $k < $cut; $k++) { if (!$next && abs($L[$k]['y'] - $L[$k - 1]['y']) > $L[$k]['h'] * 2) break; $add[$n]['after'][] = $L[$k]['t']; } if ($next) for ($k = $cut; $k < $end; $k++) $add[$n + 1]['before'][] = $L[$k]['t'];
+    if (!isset($add[$n]['before'])) { $b = []; for ($k = $i - 1; $k >= 0 && $L[$k]['p'] === $L[$i]['p'] && $isWrap($L[$k]) && abs($L[$k]['y'] - $L[$k + 1]['y']) <= $L[$k]['h'] * 2; $k--) array_unshift($b, $L[$k]['t']); if ($b && !($k >= 0 && isset($L[$k]['row']) && $L[$k]['p'] === $L[$i]['p'])) $add[$n]['before'] = $b; }
+  }
+  foreach ($rows as $n => &$r) $r['text'] = trim(implode(' ', array_merge($add[$n]['before'] ?? [], [$r['text']], $add[$n]['after'] ?? []))) ?: 'Bank payment'; unset($r);
+  $try = function (array $R) use ($all) {
+    $prev = preg_match('/Opening Balance\s*R?\s*(-?[\d ,]+\.\d{2} ?(?:Cr|Dr)?)/i', $all, $m) ? money_cell($m[1]) : null; $bad = 0; $o = [];
+    foreach ($R as $r) { $a = $r['amount']; $fee = 0; if ($prev !== null && $r['balance'] !== null) { $d = round($r['balance'] - $prev, 2); $is = fn($v) => abs($d - $v) < 0.006; if ($is(round($a - $r['fee'], 2)) && $r['fee'] > 0) $fee = $r['fee']; elseif ($is($a)); elseif ($is(-$a)) $a = -$a; else $bad++; } $prev = $r['balance']; if (abs($a) >= 0.005) $o[] = ['date' => $r['date'], 'amount' => round($a, 2), 'balance' => $r['balance'], 'text' => $r['text']]; if ($fee) $o[] = ['date' => $r['date'], 'amount' => -round($fee, 2), 'balance' => $r['balance'], 'text' => '#Service fee']; }
+    return [$bad, $o]; };
+  $A = $try($rows); if ($A[0]) { $B = $try(array_reverse($rows)); if ($B[0] < $A[0]) $A = $B; } [$bad, $o] = $A;
+  // money in without an opening balance cannot be checked, but every other line can
+  if ($bad) throw new ApiError("I read " . count($rows) . " lines, but $bad of them do not add up to the balance on the statement, so nothing was saved. Send a screenshot of one page to Claude, with your account number covered.");
+  if (!$hist && preg_match('/Closing Balance\s*R?\s*(-?[\d ,]+\.\d{2} ?(?:Cr|Dr)?)/i', $all, $m) && abs(money_cell($m[1]) - (float)end($o)['balance']) > 0.006) throw new ApiError('Some lines at the end of this statement did not come through, so nothing was saved. Send a screenshot of the last page to Claude, with your account number covered.');
+  if (!$o) throw new ApiError('There are no payments on this statement.'); return [$acc, $o];
 }
 function statement_take(string $csv, string $accountId): array {
   [$no, $L] = statement_lines($csv); $a = $accountId !== '' ? q_one('SELECT * FROM bank_accounts WHERE id = ?', [$accountId]) : null;
@@ -44,7 +89,7 @@ function statement_take(string $csv, string $accountId): array {
   $r = ['added' => 0, 'known' => 0, 'again' => 0]; $seen = []; $dates = array_column($L, 'date'); $from = min($dates); $to = max($dates); $late = null; db()->beginTransaction();
   try {
     foreach ($L as $l) {
-      $dir = $l['amount'] > 0 ? 'in' : 'out'; $amt = abs($l['amount']); $k = "{$a['tail']}|{$l['date']}|{$l['amount']}|" . mb_strtolower($l['text']) . '|' . ($l['balance'] ?? ''); $seen[$k] = ($seen[$k] ?? 0) + 1; $key = hash('sha256', $k . '|' . $seen[$k]);
+      $dir = $l['amount'] > 0 ? 'in' : 'out'; $amt = abs($l['amount']); $k = "{$a['tail']}|{$l['date']}|{$l['amount']}|" . ($l['balance'] ?? mb_strtolower($l['text'])); $seen[$k] = ($seen[$k] ?? 0) + 1; $key = hash('sha256', $k . '|' . $seen[$k]);
       if ($l['balance'] !== null && (!$late || $l['date'] > $late[0])) $late = [$l['date'], $l['balance']];
       if (q_val('SELECT 1 FROM bank_tx WHERE st_key = ?', [$key])) { $r['again']++; continue; }
       $t = q_val('SELECT id FROM bank_tx WHERE tail = ? AND direction = ? AND amount = ? AND st_key IS NULL AND ABS(DATEDIFF(happened_at, ?)) <= 5 ORDER BY ABS(DATEDIFF(happened_at, ?)) LIMIT 1', [$a['tail'], $dir, $amt, $l['date'], $l['date']]);
