@@ -35,6 +35,10 @@ RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{DOCUMENT_ROOT}/$1.html -f
 RewriteRule ^([A-Za-z0-9_-]+)/?$ $1.html [L,E=LCMAIN:1]
 
+# Booking pages: /book/name-of-business
+RewriteCond %{HTTP_HOST} ^(www\.)?lcdigitalsolution\.co\.za$ [NC]
+RewriteRule ^book/([a-z0-9-]+)/?$ book.html [L,E=LCMAIN:1]
+
 # Friendly 404 page on the main site
 RewriteCond %{HTTP_HOST} ^(www\.)?lcdigitalsolution\.co\.za$ [NC]
 RewriteCond %{REQUEST_FILENAME} !-f

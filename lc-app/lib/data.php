@@ -5,7 +5,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/billing.php';
 
-const NEVER_EXPOSED = ['admin_users', 'rate_limits', 'storage_objects', 'recurring_invoice_runs', 'portal_codes', 'chat_threads', 'chat_messages', 'push_subs', 'replies', 'bank_accounts', 'bank_rules', 'bank_tx'];
+const NEVER_EXPOSED = ['admin_users', 'rate_limits', 'storage_objects', 'recurring_invoice_runs', 'portal_codes', 'chat_threads', 'chat_messages', 'push_subs', 'replies', 'bank_accounts', 'bank_rules', 'bank_tx', 'bk_shops', 'bk_services', 'bk_bookings'];
 const ADMIN_READ_ONLY = ['cron_runs', 'email_log', 'site_events', 'paystack_events'];
 
 function clip(?string $s, int $max): ?string { return $s === null ? null : mb_substr($s, 0, $max); }

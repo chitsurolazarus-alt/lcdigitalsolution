@@ -39,6 +39,8 @@ api(function () {
     case 'books': schema_map(); require_once APP_DIR . '/lib/books28.php'; after_reply(function () { require_once APP_DIR . '/lib/replies27.php'; replies_check(120); }); return books_page($b);
     case 'books-ask': schema_map(); require_once APP_DIR . '/lib/books28.php'; return books_ask($b);
     case 'books-set': schema_map(); require_once APP_DIR . '/lib/books28.php'; return books_set($b);
+    case 'shops': schema_map(); require_once APP_DIR . '/lib/shops27.php'; bk_demos(); return bk_admin();
+    case 'shops-set': schema_map(); require_once APP_DIR . '/lib/shops27.php'; return bk_admin_set($b);
     case 'replies': schema_map(); require_once APP_DIR . '/lib/replies27.php'; after_reply(fn() => replies_check(120)); return replies_all();
     case 'reply-set': require_once APP_DIR . '/lib/replies27.php'; return reply_set($b);
     case 'promise-add': require_once APP_DIR . '/lib/replies27.php'; return promise_add($b);

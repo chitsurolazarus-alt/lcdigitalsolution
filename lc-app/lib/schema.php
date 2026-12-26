@@ -12,6 +12,7 @@ function schema_map(bool $refresh = false): array {
   if ($m && !isset($m['bank_tx']) && !db()->inTransaction()) { require_once __DIR__ . '/books27.php'; upgrade_books(); $m = schema_map_raw(true); }
   if ($m && !isset($m['bank_tx']['payment_id']) && isset($m['bank_tx']) && !db()->inTransaction()) { require_once __DIR__ . '/books27.php'; upgrade_books2(); $m = schema_map_raw(true); }
   if ($m && isset($m['bank_tx']) && !isset($m['bank_tx']['slip']) && !db()->inTransaction()) { require_once __DIR__ . '/books28.php'; upgrade_books3(); $m = schema_map_raw(true); }
+  if ($m && !isset($m['bk_bookings']) && !db()->inTransaction()) { require_once __DIR__ . '/shops27.php'; upgrade_shops(); $m = schema_map_raw(true); }
   return $m;
 }
 
