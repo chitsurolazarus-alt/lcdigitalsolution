@@ -9,6 +9,7 @@ function schema_map(bool $refresh = false): array {
   if ($m && !isset($m['push_subs']) && !db()->inTransaction()) { require_once __DIR__ . '/upgrade27.php'; upgrade_2027(); $m = schema_map_raw(true); }
   if ($m && !isset($m['plan_items']) && !db()->inTransaction()) { require_once __DIR__ . '/plan27.php'; upgrade_plan(); $m = schema_map_raw(true); }
   if ($m && !isset($m['replies']) && !db()->inTransaction()) { require_once __DIR__ . '/replies27.php'; upgrade_replies(); $m = schema_map_raw(true); }
+  if ($m && !isset($m['bank_tx']) && !db()->inTransaction()) { require_once __DIR__ . '/books27.php'; upgrade_books(); $m = schema_map_raw(true); }
   return $m;
 }
 

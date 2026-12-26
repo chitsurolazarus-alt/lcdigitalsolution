@@ -26,3 +26,6 @@ Only in `~/lc-app/config.php` (see `config.sample.php`): database, Paystack secr
 ## Replies and promises (Dec 2026)
 `lc-app/lib/replies27.php` reads new emails, puts people who reply on the leads board, and keeps "Promised to come back" on the dashboard.
 It looks for new emails every 5 minutes when the `watch` cron job is set up. Without that job it looks when the dashboard is open or someone visits the website.
+
+## Accountant (Dec 2026)
+`lc-app/lib/books27.php` reads the emails FNB sends about each payment (forwarded to the business mailbox), writes them down in `bank_tx`, and sorts them from your answers (`bank_rules`). Accounts marked personal are never written down.

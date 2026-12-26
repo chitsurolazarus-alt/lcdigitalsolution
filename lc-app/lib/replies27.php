@@ -92,22 +92,24 @@ function replies_check(int $gap = 0): string {
 }
 function replies_look(): string {
   $m = new Imap(); $m->open('INBOX'); $last = (int)site_setting('replies_uid', '-1'); $first = $last < 0; $heads = [];
-  $fields = 'BODY.PEEK[HEADER.FIELDS (FROM REPLY-TO SUBJECT DATE MESSAGE-ID IN-REPLY-TO REFERENCES AUTO-SUBMITTED PRECEDENCE X-AUTOREPLY X-AUTORESPOND LIST-ID LIST-UNSUBSCRIBE)]'; $range = ($last + 1) . ':*';
+  $fields = 'BODY.PEEK[HEADER.FIELDS (FROM REPLY-TO SUBJECT DATE MESSAGE-ID IN-REPLY-TO REFERENCES AUTHENTICATION-RESULTS AUTO-SUBMITTED PRECEDENCE X-AUTOREPLY X-AUTORESPOND LIST-ID LIST-UNSUBSCRIBE)]'; $range = ($last + 1) . ':*';
   if ($first) { $ids = []; foreach ($m->cmd('UID SEARCH SINCE ' . gmdate('d-M-Y', time() - 45 * 86400)) as $p) if (preg_match('/^\* SEARCH([ \d]*)/i', $p[0], $x)) $ids = array_merge($ids, array_map('intval', preg_split('/\s+/', trim($x[1]), -1, PREG_SPLIT_NO_EMPTY))); if (!$ids) { $m->close(); return 'inbox is empty'; } sort($ids); $range = implode(',', array_slice($ids, -600)); }
   foreach ($m->cmd("UID FETCH $range (UID FLAGS INTERNALDATE $fields)") as $p) {
     $all = $p[0] . ($p[2] ?? ''); if (!preg_match('/UID (\d+)/', $all, $u) || (int)$u[1] <= $last) continue; preg_match('/INTERNALDATE "([^"]+)"/', $all, $d);
     $heads[(int)$u[1]] = mime_headers($p[1] ?? '') + ['_seen' => stripos($all, '\\Seen') !== false, '_at' => isset($d[1]) ? (int)strtotime($d[1]) : time()];
   }
-  ksort($heads); $got = []; $plain = []; $left = 80; $top = $last;
+  ksort($heads); $got = []; $plain = []; $bank = []; $left = 80; $top = $last;
   foreach (array_reverse($heads, true) as $uid => $h) if ($first && mail_kind($h) === 'reply' && --$left < 0) $heads[$uid]['_skip'] = true;   // the first look reads the newest 80 replies
   foreach ($heads as $uid => $h) {
     try {
-      $k = mail_kind($h); $f = mime_addr($h['from'] ?? '');
+      $f = mime_addr($h['from'] ?? '');
+      if (strtolower(trim($f['email'])) === 'incontact@fnb.co.za') { require_once __DIR__ . '/books27.php'; if ($x = books_take($m, $uid, $h)) $bank[] = $x; $k = 'skip'; } else $k = mail_kind($h);
       if ($k !== 'skip' && empty($h['_skip'])) { $r = $k === 'reply' || reply_known($f['email']) ? reply_keep($m, $uid, $h, $first) : null; if ($r) $got[] = $r; elseif ($k === 'person' && !$h['_seen'] && !$first) $plain[] = $f['name'] . ': ' . mime_h($h['subject'] ?? ''); }
     } catch (PDOException $e) { throw $e; } catch (Throwable $e) { log_error($e); }   // one strange email must not block the others
     $top = max($top, $uid); if (!$first) setting_put('replies_uid', (string)$top);
   }
   $m->close(); if ($first) setting_put('replies_uid', (string)max(0, $top));
+  if ($bank) books_tell($bank);
   $p = array_filter($got, fn($r) => $r['mood'] === 'promise');
   if ($first) { if ($got) push_me('Your replies are in one place now', count($got) . ' replies found, ' . count($p) . ' said they would come back to you', 'overview', 'replies'); }
   else {
