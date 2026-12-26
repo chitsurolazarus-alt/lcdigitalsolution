@@ -163,7 +163,7 @@ function books_page(array $b): array {
   return ['open' => array_map(fn($i) => ['id' => $i['id'], 'number' => $i['invoice_number'], 'client' => $i['client_name'], 'balance' => invoice_due($i)['balance']], $open), 'book' => $book, 'month' => $m, 'today' => sa_today(), 'books' => BOOKS, 'out_kinds' => OUT_KINDS, 'in_kinds' => IN_KINDS, 'sum' => $s + ['made' => round($s['client'] - $s['cost'], 2)], 'by' => $by,
     'accounts' => q_all('SELECT id, tail, label, book, balance, balance_at, last_mail FROM bank_accounts ORDER BY created_at'),
     'ask' => $match(q_all("SELECT $c FROM bank_tx WHERE status = 'ask' AND book IN (?, 'ask') ORDER BY happened_at DESC LIMIT 200", [$book])), 'other_ask' => (int)q_val("SELECT COUNT(*) FROM bank_tx WHERE status = 'ask' AND book NOT IN (?, 'ask')", [$book]),
-    'list' => $match(q_all("SELECT $c FROM bank_tx WHERE book = ? AND happened_at >= ? AND happened_at < ? AND status = 'ok' ORDER BY happened_at DESC LIMIT 500", $in)), 'ai' => (string)cfg('claude_api_key', '') !== '', 'warn' => books_warnings($book), 'tax' => tax_view($book, $m . '-15'), 'plan' => tax_plan($book), 'inbox' => (string)cfg('mail_from', cfg('smtp_user', ''))];
+    'list' => $match(q_all("SELECT $c FROM bank_tx WHERE book = ? AND happened_at >= ? AND happened_at < ? AND status = 'ok' ORDER BY happened_at DESC LIMIT 500", $in)), 'ai' => (string)cfg('claude_api_key', '') !== '', 'warn' => books_warnings($book), 'tax' => tax_view(null, $m . '-15'), 'plan' => tax_plan(), 'inbox' => (string)cfg('mail_from', cfg('smtp_user', ''))];
 }
 function books_set(array $b): array {
   $say = null; $txt = fn($k, $n) => mb_substr(trim((string)($b[$k] ?? '')), 0, $n);
@@ -188,7 +188,7 @@ function books_set(array $b): array {
     case 'hide': $h = json_decode(site_setting('books_seen', '[]'), true) ?: []; $h[] = $txt('key', 60); $v = json_encode(array_values(array_slice(array_unique($h), -200))); q('INSERT INTO site_settings (id, value, updated_at) VALUES (?,?,?) ON DUPLICATE KEY UPDATE value = VALUES(value), updated_at = VALUES(updated_at)', ['books_seen', $v, now_db()]); break;
     case 'tax-setup': case 'tax-done': $say = tax_set($b); break;
     case 'pct': $p = (float)str_replace(',', '.', $txt('pct', 8)); if ($p < 0 || $p > 60) throw new ApiError('Choose a number from 0 to 60.'); q('INSERT INTO site_settings (id, value, updated_at) VALUES (?,?,?) ON DUPLICATE KEY UPDATE value = VALUES(value), updated_at = VALUES(updated_at)', ['tax_pct', (string)$p, now_db()]); break;
-    case 'folder': return ['url' => tax_folder(isset(BOOKS[$b['book'] ?? '']) ? $b['book'] : 'lcds', (preg_match('/^20\d\d-\d\d$/', (string)($b['month'] ?? '')) ? $b['month'] : substr(sa_today(), 0, 7)) . '-15')];
+    case 'folder': return ['url' => tax_folder((preg_match('/^20\d\d-\d\d$/', (string)($b['month'] ?? '')) ? $b['month'] : substr(sa_today(), 0, 7)) . '-15')];
     case 'week': $say = books_week(true) === 'sent' ? 'Sent to your phone and email.' : 'There are no payments to report yet.'; break;
     case 'unpay': tx_unpay($txt('id', 36)); $say = 'Taken off the invoice.'; break;
     case 'add':   // cash, or a small payment the bank did not email about
