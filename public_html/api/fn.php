@@ -36,8 +36,9 @@ api(function () {
     case 'ai-write': require_once APP_DIR . '/lib/desk27.php'; return ai_write($b);
     case 'chats': case 'chat-open': case 'chat-reply': case 'chat-bot': case 'chat-delete': case 'push-key': case 'push-on': case 'push-off': case 'push-test':
       schema_map(); require_once APP_DIR . '/lib/chat.php'; return chat_admin($name, $b);
-    case 'books': schema_map(); require_once APP_DIR . '/lib/books27.php'; after_reply(function () { require_once APP_DIR . '/lib/replies27.php'; replies_check(120); }); return books_page($b);
-    case 'books-set': schema_map(); require_once APP_DIR . '/lib/books27.php'; return books_set($b);
+    case 'books': schema_map(); require_once APP_DIR . '/lib/books28.php'; after_reply(function () { require_once APP_DIR . '/lib/replies27.php'; replies_check(120); }); return books_page($b);
+    case 'books-ask': schema_map(); require_once APP_DIR . '/lib/books28.php'; return books_ask($b);
+    case 'books-set': schema_map(); require_once APP_DIR . '/lib/books28.php'; return books_set($b);
     case 'replies': schema_map(); require_once APP_DIR . '/lib/replies27.php'; after_reply(fn() => replies_check(120)); return replies_all();
     case 'reply-set': require_once APP_DIR . '/lib/replies27.php'; return reply_set($b);
     case 'promise-add': require_once APP_DIR . '/lib/replies27.php'; return promise_add($b);

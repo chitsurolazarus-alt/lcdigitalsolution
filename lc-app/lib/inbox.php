@@ -73,7 +73,7 @@ function inbox_list(array $b): array {
   if ($hi > 0) foreach ($m->cmd('FETCH ' . max(1, $hi - 24) . ":$hi (UID FLAGS INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE)])") as $p) {
     $all = $p[0] . ($p[2] ?? ''); if (!preg_match('/UID (\d+)/', $all, $u)) continue;
     $h = mime_headers($p[1] ?? ''); $f = mime_addr($h['from'] ?? ''); preg_match('/INTERNALDATE "([^"]+)"/', $all, $d);
-    $rows[] = ['uid' => (int)$u[1], 'seen' => stripos($all, '\\Seen') !== false, 'from' => $f['name'], 'email' => $f['email'], 'subject' => mime_h($h['subject'] ?? '') ?: '(no subject)', 'date' => isset($d[1]) ? gmdate('c', strtotime($d[1])) : null];
+    $rows[] = ['uid' => (int)$u[1], 'seen' => stripos($all, '\\Seen') !== false, 'from' => $f['name'], 'email' => $f['email'], 'subject' => mime_h($h['subject'] ?? '') ?: '(no subject)', 'date' => isset($d[1]) && strtotime($d[1]) ? gmdate('c', strtotime($d[1])) : null];
   }
   $m->close(); usort($rows, fn($a, $c) => $c['uid'] <=> $a['uid']);
   return ['total' => $n, 'page' => $page, 'more' => $hi > 25, 'messages' => $rows];

@@ -29,3 +29,4 @@ It looks for new emails every 5 minutes when the `watch` cron job is set up. Wit
 
 ## Accountant (Dec 2026)
 `lc-app/lib/books27.php` reads the emails FNB sends about each payment (forwarded to the business mailbox), writes them down in `bank_tx`, and sorts them from your answers (`bank_rules`). Accounts marked personal are never written down.
+`lc-app/lib/books28.php` adds bank statements (CSV), slips (private storage), warnings, the tax folder, the Monday money report and "Ask your accountant" (needs `claude_api_key`).

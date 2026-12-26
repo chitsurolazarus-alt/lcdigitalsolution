@@ -87,7 +87,7 @@ function replies_check(int $gap = 0): string {
   $stamp = APP_DIR . '/cache/mail-look'; if ($gap && is_file($stamp) && filemtime($stamp) > time() - $gap) return 'looked a moment ago';
   if (!mail_configured()) return 'email is not set up'; $lock = fopen(APP_DIR . '/cache/mail-look.lock', 'c'); if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) return 'already looking';
   @touch($stamp); clearstatcache(); schema_map(); if (session_status() === PHP_SESSION_ACTIVE) session_write_close(); @set_time_limit(150);
-  try { $r = replies_look(); promise_nudge(); } finally { flock($lock, LOCK_UN); }
+  try { $r = replies_look(); promise_nudge(); require_once __DIR__ . '/books28.php'; books_week(); } finally { flock($lock, LOCK_UN); }
   return $r;
 }
 function replies_look(): string {
@@ -96,7 +96,7 @@ function replies_look(): string {
   if ($first) { $ids = []; foreach ($m->cmd('UID SEARCH SINCE ' . gmdate('d-M-Y', time() - 45 * 86400)) as $p) if (preg_match('/^\* SEARCH([ \d]*)/i', $p[0], $x)) $ids = array_merge($ids, array_map('intval', preg_split('/\s+/', trim($x[1]), -1, PREG_SPLIT_NO_EMPTY))); if (!$ids) { $m->close(); return 'inbox is empty'; } sort($ids); $range = implode(',', array_slice($ids, -600)); }
   foreach ($m->cmd("UID FETCH $range (UID FLAGS INTERNALDATE $fields)") as $p) {
     $all = $p[0] . ($p[2] ?? ''); if (!preg_match('/UID (\d+)/', $all, $u) || (int)$u[1] <= $last) continue; preg_match('/INTERNALDATE "([^"]+)"/', $all, $d);
-    $heads[(int)$u[1]] = mime_headers($p[1] ?? '') + ['_seen' => stripos($all, '\\Seen') !== false, '_at' => isset($d[1]) ? (int)strtotime($d[1]) : time()];
+    $heads[(int)$u[1]] = mime_headers($p[1] ?? '') + ['_seen' => stripos($all, '\\Seen') !== false, '_at' => isset($d[1]) && strtotime($d[1]) ? (int)strtotime($d[1]) : time()];
   }
   ksort($heads); $got = []; $plain = []; $bank = []; $left = 80; $top = $last;
   foreach (array_reverse($heads, true) as $uid => $h) if ($first && mail_kind($h) === 'reply' && --$left < 0) $heads[$uid]['_skip'] = true;   // the first look reads the newest 80 replies
