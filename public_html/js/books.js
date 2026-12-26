@@ -34,7 +34,7 @@
     if (mm.length > 1) tb.append(el("table", "", `<thead><tr><th>Month</th><th>In</th><th>Costs</th><th>Profit</th></tr></thead><tbody>${mm.map(([k, v]) => `<tr><td>${new Date(k + "-15").toLocaleDateString("en-ZA", { month: "short" })}</td><td>${R(v.in)}</td><td>${R(v.cost)}</td><td>${R(v.in - v.cost)}</td></tr>`).join("")}</tbody>`));
     const ta = el("div", "acts"); ta.append(btn("Download the tax folder", folder, "btn-primary"), btn("Change the percentage", pct)); tb.append(ta); kids.push(sec(`Tax year ${x.year}`), tb); kids.push(sec("When to do your tax"), taxPlan());
     const f = el("div", "acts"); f.append(btn("Upload a bank statement", statement, "btn-primary"), btn("Send me the weekly report now", () => set({ do: "week" })), btn(HOW ? "Hide the steps" : "How to connect the bank emails", () => { HOW = !HOW; draw(); })); S.accounts.filter((a) => a.book !== "ask").forEach((a) => f.append(btn(`..${a.tail}: ${S.books[a.book] || "Personal, left out"}`, () => owner(a)))); kids.push(sec("Bank accounts"), f, el("p", "inf", "This keeps your books in order. It cannot move money, and a tax practitioner should check your tax return."));
-    kids.push(sec("Working by itself"), health()); w.replaceChildren(...kids);
+    kids.push(sec("Who else can look"), people()); kids.push(sec("Working by itself"), health()); w.replaceChildren(...kids);
   }
   /* payments with the same name share one card. Anything that fits an invoice, or that FNB may not have sent, stays on its own. */
   const OPENED = new Set(), word = (w) => w.toLowerCase().replace(/[^\p{L}\s]+/gu, " ").replace(/\s+/g, " ").trim().replace(/ (cpt|cap|joh|jhb|pta|pre|tsh|cla|sou|dbn|za)$/, "");
@@ -92,6 +92,16 @@
   }
   /* ---- tax ---- */
   async function folder() { toast("Making your tax folder..."); try { const r = await fn("books-set", { ...AT, do: "folder" }), a = el("a"); a.href = r.url; a.download = ""; document.body.append(a); a.click(); a.remove(); } catch (e) { toast(e.message); } }
+  /* the director's page */
+  function people() {
+    const V = S.viewers, w = el("div", "tax27", "<p>A director can see the money, the goals and the tax dates on their own page. They cannot change anything, and they cannot see your emails, clients or the rest of your dashboard.</p>");
+    V.people.forEach((p) => { const d = el("div", "job27", `<b>${E(p.name)}</b><p>${E(p.email)}</p><p class="inf">Sees ${p.scope === "all" ? "LC Global Holdings and L.C Digital Solution" : "LC Global Holdings"}. ${p.ready ? (p.last ? "Last there on " + new Date(p.last).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) + "." : "") : "Has not made a password yet."}</p>`), a = el("div", "acts"); a.append(btn("Email the link", () => set({ do: "viewer-invite", id: p.id }), p.ready ? "" : "btn-primary"), btn("Copy the link", async () => { try { await navigator.clipboard.writeText(V.link); toast("Copied."); } catch (e) { prompt("Copy this:", V.link); } }), btn("Change", () => person(p)), btn("Remove", () => confirm(`Remove ${p.name}? They are signed out right away.`) && set({ do: "viewer-remove", id: p.id }))); d.append(a); w.append(d); });
+    const a = el("div", "acts"); a.style.marginTop = "14px"; a.append(btn(V.people.length ? "Add another person" : "Add a director", () => person({ tax_mail: true }), V.people.length ? "" : "btn-primary")); w.append(a); return w;
+  }
+  function person(p) {
+    const f = $("#bookForm"); $("#bookTitle").textContent = p.id ? "Change " + p.name : "Add a director"; f.innerHTML = field("vwName", "Name", `<input id="vwName" maxlength="120" value="${E(p.name || "")}" required>`) + field("vwMail", "Their email address", `<input id="vwMail" type="email" maxlength="190" value="${E(p.email || "")}" required>`) + field("vwScope", "Which money can they see?", `<select id="vwScope"><option value="">Choose</option><option value="all"${p.scope === "all" ? " selected" : ""}>Everything: LC Global Holdings and L.C Digital Solution</option><option value="lcgh"${p.scope === "lcgh" ? " selected" : ""}>Only the LC Global Holdings payments</option></select>`) + `<p class="inf" style="margin:0 0 14px">The goals and the tax are for the whole company, so those totals always show.</p><div class="form-field"><label class="gd-check"><input type="checkbox" id="vwTax"${p.tax_mail ? " checked" : ""}> <span>Email them the tax reminders too</span></label></div><div class="acts"><button class="btn btn-primary" type="submit">Save</button></div>`;
+    f.onsubmit = async (e) => { e.preventDefault(); if (await set({ do: "viewer-save", id: p.id || "", name: $("#vwName").value, email: $("#vwMail").value, scope: $("#vwScope").value, tax_mail: $("#vwTax").checked })) closeModal("bookModal"); }; openModal("bookModal");
+  }
   /* is everything running on its own? */
   function health() {
     const h = S.health, w = el("div", "tax27"), when = (v) => v ? new Date(v).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "", row = (ok, t, x) => `<p class="hl27 ${ok ? "ok" : ""}"><b>${ok ? "Working" : "Needs you"}</b> ${t}${x ? `<br><span class="inf">${x}</span>` : ""}</p>`;

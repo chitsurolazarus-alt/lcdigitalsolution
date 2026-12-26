@@ -35,7 +35,7 @@ function tax_nudge(): string {
   if ((int)gmdate('G', time() + 7200) < 8) return 'too early'; $t = sa_today(); $sent = json_decode(site_setting('tax_sent', '{}'), true) ?: []; $n = 0;
   foreach (tax_jobs($t) as $j) {
     if (!$j['now']) continue; $left = $j['due'] ? (int)round((strtotime($j['due']) - strtotime($t)) / 86400) : null; $step = $left === null || $left > 14 ? 1 : ($left < 0 ? 4 : ($left <= 3 ? 3 : 2)); if (($sent[$j['key']] ?? 0) >= $step) continue; $sent[$j['key']] = $step; put_setting('tax_sent', json_encode(array_slice($sent, -80, null, true)));
-    $l = ['For' => tax_setup()['name']]; if ($j['due']) $l['Last day'] = long_date($j['due']) . ($left > 0 ? " ($left " . ($left === 1 ? 'day' : 'days') . ' left)' : ($left === 0 ? ' (today)' : '')); foreach ($j['steps'] as $i => $x) $l['Step ' . ($i + 1)] = $x; alert_me([1 => 'Time to start: ', 2 => 'Do this soon: ', 3 => 'Almost the last day: ', 4 => 'This is late: '][$step] . $j['what'], $l, 'books'); $n++;
+    $l = ['For' => tax_setup()['name']]; if ($j['due']) $l['Last day'] = long_date($j['due']) . ($left > 0 ? " ($left " . ($left === 1 ? 'day' : 'days') . ' left)' : ($left === 0 ? ' (today)' : '')); foreach ($j['steps'] as $i => $x) $l['Step ' . ($i + 1)] = $x; alert_me([1 => 'Time to start: ', 2 => 'Do this soon: ', 3 => 'Almost the last day: ', 4 => 'This is late: '][$step] . $j['what'], $l, 'books'); require_once __DIR__ . '/viewers27.php'; viewers_tax([1 => 'Time to start: ', 2 => 'Do this soon: ', 3 => 'Almost the last day: ', 4 => 'This is late: '][$step] . $j['what'], $l); $n++;
   }
   return "$n sent";
 }
