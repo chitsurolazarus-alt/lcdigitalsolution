@@ -261,7 +261,7 @@ function renderPortfolioGrid(items){
 function portfolioCardHTML(p){
   return `
     <div class="portfolio-card reveal in" data-project-id="${p.id}">
-      <div class="portfolio-thumb">${p.logo_url ? `<img src="${p.logo_url}" alt="${escapeHTML(p.title)}">` : `<i class="fas fa-image" style="font-size:1.8rem;color:var(--text-lo)"></i>`}</div>
+      <div class="portfolio-thumb">${p.logo_url ? `<img src="${p.logo_url}" alt="${escapeHTML(p.title)}" loading="lazy" decoding="async">` : `<i class="fas fa-image" style="font-size:1.8rem;color:var(--text-lo)"></i>`}</div>
       <div class="portfolio-body">
         <span class="tag-pill">${formatCategory(p.category)}</span>
         <h3>${escapeHTML(p.title)}</h3>
