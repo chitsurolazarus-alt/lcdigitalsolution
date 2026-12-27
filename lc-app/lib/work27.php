@@ -25,3 +25,11 @@ function upgrade_work(): void {
   // the old address of this client is offline, so the card opens the first website we made for them
   q("UPDATE portfolios SET project_url = 'https://chitsurolazarus-alt.github.io/luutravels-logistics/' WHERE project_url LIKE '%luutravels.co.za%'");
 }
+
+/** QT Training's website, right after the first one in the list. Runs once. */
+function upgrade_work2(): void {
+  try { db()->exec('ALTER TABLE portfolios ADD COLUMN batch INT NOT NULL DEFAULT 0'); } catch (PDOException $e) { if (($e->errorInfo[1] ?? 0) === 1060) return; throw $e; }
+  schema_map_raw(true);
+  if (!q_val("SELECT 1 FROM portfolios WHERE project_url LIKE '%qttraining%'")) row_insert('portfolios', ['id' => uuid4(), 'title' => 'Training company website', 'client' => 'QT Training', 'category' => 'web-development', 'technologies' => ['HTML', 'CSS', 'JavaScript', 'PHP'],
+    'description' => 'A website for a training company in Tzaneen, Limpopo. It shows the accredited courses, workshops, news, events and vacancies, and the team updates it themselves from their own dashboard.', 'project_url' => 'https://qttraining.co.za', 'logo_url' => 'img/work/qt-training.jpg', 'featured' => false, 'sort_order' => (int)q_val('SELECT MIN(sort_order) FROM portfolios'), 'batch' => 2]);
+}
