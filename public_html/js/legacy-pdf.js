@@ -295,6 +295,28 @@ function bankLinesOf(s) {
 /* ==========================================================
    CONTRACT
    ========================================================== */
+/* Who signs for the business. A contract can name somebody else (a partner); otherwise it is Lazarus. */
+function providerSigner(c, s) {
+  if (c && c.provider_name) return { name: c.provider_name, title: c.provider_title || "", place: "", own: false };
+  return { name: (s && s.signer_name) || "Lazarus Chitsuro", title: (s && s.signer_title) || "", place: (s && s.signer_place) || "", own: true };
+}
+/* The name written as a signature, for when no drawn signature was saved. */
+let SIGN_FONT = null;
+async function writtenSignature(name) {
+  if (!name) return null;
+  try { SIGN_FONT = SIGN_FONT || new FontFace("LC Sign", "url(assets/font/sign.woff2)").load().then((f) => document.fonts.add(f)); await SIGN_FONT; } catch (e) { SIGN_FONT = null; }
+  const c = document.createElement("canvas"); c.width = 900; c.height = 220;
+  const x = c.getContext("2d"); let size = 130;
+  x.fillStyle = "#0b1a3a"; x.textBaseline = "middle";
+  do { x.font = `${size}px "LC Sign","Snell Roundhand","Segoe Script",cursive`; size -= 6; } while (x.measureText(name).width > c.width - 60 && size > 28);
+  x.fillText(name, 30, c.height / 2);
+  return c.toDataURL("image/png");
+}
+async function providerSignature(c, s) {
+  const p = providerSigner(c, s);
+  return (p.own && s && s.provider_signature) || await writtenSignature(p.name);
+}
+
 async function generateContractPDF(c, s) {
   if (!window.jspdf || !window.jspdf.jsPDF) { alert("PDF library not loaded."); return; }
   s = s || {};
@@ -307,7 +329,7 @@ async function generateContractPDF(c, s) {
   const [info, clientSig, providerSig] = await Promise.all([
     loadImageInfo(s.logo_url || "assets/lc-global-holdings-logo.jpg"),
     shrinkImage(c.signed_signature_data, 600, 200),
-    signed ? shrinkImage(s.provider_signature, 600, 200) : Promise.resolve(null),
+    providerSignature(c, s).then((x) => shrinkImage(x, 600, 200)),
   ]);
 
   let y = drawDocHeader(doc, s, "SERVICE AGREEMENT", [
@@ -382,10 +404,10 @@ async function generateContractPDF(c, s) {
   // ---- Signatures: BOTH parties ----
   y = ensureSpace(doc, y + 6, 215);
   y = sectionTitle(doc, "Signatures", y);
-  const sigW = (W - 28) / 2, sigH = 56;
+  const sigW = (W - 28) / 2, sigH = 56, who = providerSigner(c, s);
   const cols = [
-    { x: margin, caption: "Service provider", img: providerSig, name: s.signer_name || "", sub: [s.signer_title, s.company_name].filter(Boolean).join(", "),
-      place: s.signer_place ? "Place: " + s.signer_place : "", when: signed ? longDateTime(c.provider_signed_at || c.signed_at) : "" },
+    { x: margin, caption: "Service provider", img: providerSig, name: who.name, sub: [who.title, s.company_name].filter(Boolean).join(", "),
+      place: who.place ? "Place: " + who.place : "", when: signed ? longDateTime(c.provider_signed_at || c.signed_at) : "" },
     { x: margin + sigW + 28, caption: "Client", img: clientSig, name: c.signed_name || c.client_name || "", sub: c.client_company || "",
       place: signed ? "Phone: " + (c.signed_phone || c.client_phone || "—") : "", when: signed ? longDateTime(c.signed_at) : "" },
   ];
@@ -398,7 +420,7 @@ async function generateContractPDF(c, s) {
     let ty = y + 6 + sigH + 18;
     if (signed || col.caption === "Service provider") {
       doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(...INK);
-      doc.text(signed ? col.name : "", col.x, ty); ty += 12.5;
+      doc.text(col.name, col.x, ty); ty += 12.5;
     } else { doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...MUTED); doc.text("Name & signature", col.x, ty); ty += 12.5; }
     doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(80, 86, 102);
     [col.sub, col.place, col.when ? "Signed: " + col.when : (signed ? "" : "Date:")].filter(Boolean).forEach((l) => {

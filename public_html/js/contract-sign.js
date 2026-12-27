@@ -277,10 +277,11 @@ function renderSigned() {
       <h4 style="font-size:.95rem;margin-bottom:8px">Signatures</h4>
       <div class="cs-parties">
         <div><div class="lbl">Client</div>${d.signed_signature_data ? `<img src="${d.signed_signature_data}" alt="Client signature" class="sig-img">` : ""}<strong>${esc(d.signed_name)}</strong><br><span class="muted">${esc(longDateTime(d.signed_at))}</span></div>
-        <div><div class="lbl">Service provider</div>${d.business?.provider_signature ? `<img src="${d.business.provider_signature}" alt="Provider signature" class="sig-img">` : ""}<strong>${esc(d.business?.signer_name || "")}</strong><br><span class="muted">${esc(d.business?.signer_title || "")} · ${esc(longDateTime(d.provider_signed_at || d.signed_at))}</span></div>
+        <div><div class="lbl">Service provider</div><img id="provSig" alt="" class="sig-img"><strong>${esc(providerSigner(d, d.business).name)}</strong><br><span class="muted">${esc(providerSigner(d, d.business).title)} · ${esc(longDateTime(d.provider_signed_at || d.signed_at))}</span></div>
       </div>
       <p class="form-note" style="margin-top:10px;word-break:break-all">Electronic signature record · IP ${esc(d.signed_ip || "—")} · Document hash (SHA-256) ${esc(d.doc_hash || "—")}</p>
     </div>`;
+  providerSignature(d, d.business).then((x) => { const i = document.getElementById("provSig"); if (i) x ? i.src = x : i.remove(); });
   document.getElementById("downloadSignedBtn").addEventListener("click", downloadSignedContractPdf);
   document.getElementById("paystackBtn")?.addEventListener("click", startPaystack);
 }
