@@ -20,6 +20,7 @@ function schema_map(bool $refresh = false): array {
   if ($m && isset($m['portfolios']) && !isset($m['portfolios']['is_sample']) && !db()->inTransaction()) { require_once __DIR__ . '/work27.php'; upgrade_work(); $m = schema_map_raw(true); }
   if ($m && isset($m['portfolios']['is_sample']) && !isset($m['portfolios']['batch']) && !db()->inTransaction()) { require_once __DIR__ . '/work27.php'; upgrade_work2(); $m = schema_map_raw(true); }
   if ($m && isset($m['portfolios']['batch']) && !isset($m['portfolios']['hidden']) && !db()->inTransaction()) { require_once __DIR__ . '/work27.php'; upgrade_work3(); $m = schema_map_raw(true); }
+  if ($m && isset($m['bank_tx']) && !isset($m['partners']) && !db()->inTransaction()) { require_once __DIR__ . '/partner27.php'; upgrade_partner(); $m = schema_map_raw(true); }
   return $m;
 }
 

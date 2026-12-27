@@ -86,7 +86,7 @@ function get_contract_public(string $token): ?array {
   $keys = ['contract_number', 'status', 'service_type', 'client_name', 'service_description', 'scope', 'deliverables', 'timeline', 'revisions', 'start_date',
     'total_amount', 'deposit_amount', 'deposit_percent', 'contract_body', 'clauses', 'payment_schedule', 'payment_method', 'billing_type', 'billing_interval',
     'recurring_amount', 'notice_days', 'paystack_plan_code', 'created_at', 'signed_name', 'signed_phone', 'signed_email', 'signed_at', 'signed_signature_data',
-    'signature_type', 'signed_ip', 'signed_user_agent', 'doc_hash', 'provider_signed_at'];
+    'signature_type', 'signed_ip', 'signed_user_agent', 'doc_hash', 'provider_signed_at', 'provider_name', 'provider_title'];
   $out = [];
   foreach ($keys as $k) $out[$k] = $c[$k] ?? null;
   $out['client_email'] = $pick($c['client_email'], 'email');

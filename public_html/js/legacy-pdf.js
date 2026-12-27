@@ -406,7 +406,7 @@ async function generateContractPDF(c, s) {
   y = sectionTitle(doc, "Signatures", y);
   const sigW = (W - 28) / 2, sigH = 56, who = providerSigner(c, s);
   const cols = [
-    { x: margin, caption: "Service provider", img: providerSig, name: who.name, sub: [who.title, s.company_name].filter(Boolean).join(", "),
+    { x: margin, caption: "Service provider", img: providerSig, name: who.name, sub: [who.title, s.company_name].filter(Boolean).join(who.own ? ", " : ", for "),
       place: who.place ? "Place: " + who.place : "", when: signed ? longDateTime(c.provider_signed_at || c.signed_at) : "" },
     { x: margin + sigW + 28, caption: "Client", img: clientSig, name: c.signed_name || c.client_name || "", sub: c.client_company || "",
       place: signed ? "Phone: " + (c.signed_phone || c.client_phone || "—") : "", when: signed ? longDateTime(c.signed_at) : "" },

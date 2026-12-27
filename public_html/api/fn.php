@@ -41,6 +41,8 @@ api(function () {
     case 'books-set': schema_map(); require_once APP_DIR . '/lib/viewers27.php'; return books_set($b);
     case 'shops': schema_map(); require_once APP_DIR . '/lib/shops27.php'; bk_demos(); return bk_admin();
     case 'shops-set': schema_map(); require_once APP_DIR . '/lib/shops27.php'; return bk_admin_set($b);
+    case 'partner': schema_map(); require_once APP_DIR . '/lib/partner27.php'; return pt_boss();
+    case 'partner-set': schema_map(); require_once APP_DIR . '/lib/push.php'; require_once APP_DIR . '/lib/partner27.php'; return pt_boss_set($b);
     case 'replies': schema_map(); require_once APP_DIR . '/lib/replies27.php'; after_reply(fn() => replies_check(120)); return replies_all();
     case 'reply-set': require_once APP_DIR . '/lib/replies27.php'; return reply_set($b);
     case 'promise-add': require_once APP_DIR . '/lib/replies27.php'; return promise_add($b);
