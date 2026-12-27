@@ -206,6 +206,7 @@ async function loadPortfolioPreview(){
   const { data, error } = await supabase
     .from("portfolios")
     .select("*")
+    .eq("hidden", false)
     .eq("featured", true)
     .order("sort_order", { ascending: true })
     .limit(3);
@@ -229,6 +230,7 @@ async function loadPortfolioPage(){
   const { data, error } = await supabase
     .from("portfolios")
     .select("*")
+    .eq("hidden", false)
     .order("sort_order", { ascending: true });
 
   if (error || !data || !data.length) {

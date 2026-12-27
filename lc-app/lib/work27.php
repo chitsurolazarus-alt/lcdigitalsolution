@@ -33,3 +33,9 @@ function upgrade_work2(): void {
   if (!q_val("SELECT 1 FROM portfolios WHERE project_url LIKE '%qttraining%'")) row_insert('portfolios', ['id' => uuid4(), 'title' => 'Training company website', 'client' => 'QT Training', 'category' => 'web-development', 'technologies' => ['HTML', 'CSS', 'JavaScript', 'PHP'],
     'description' => 'A website for a training company in Tzaneen, Limpopo. It shows the accredited courses, workshops, news, events and vacancies, and the team updates it themselves from their own dashboard.', 'project_url' => 'https://qttraining.co.za', 'logo_url' => 'img/work/qt-training.jpg', 'featured' => false, 'sort_order' => (int)q_val('SELECT MIN(sort_order) FROM portfolios'), 'batch' => 2]);
 }
+
+/** Projects can be hidden from visitors without deleting them. Lazarus asked for one to be hidden. Runs once. */
+function upgrade_work3(): void {
+  try { db()->exec('ALTER TABLE portfolios ADD COLUMN hidden TINYINT(1) NOT NULL DEFAULT 0'); } catch (PDOException $e) { if (($e->errorInfo[1] ?? 0) !== 1060) throw $e; }
+  q("UPDATE portfolios SET hidden = 1 WHERE project_url LIKE '%luutravels%' OR client LIKE 'Luu%'");
+}

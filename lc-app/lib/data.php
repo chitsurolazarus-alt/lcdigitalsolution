@@ -19,7 +19,7 @@ function need(array $v, string $k, int $min, int $max): string {
 /** Public (not logged-in) access rules. select: forced WHERE fragment. insert: validator returning the cleaned row. */
 function public_policy(): array {
   return [
-    'portfolios' => ['select' => '1=1'],
+    'portfolios' => ['select' => '`hidden` = 0'],
     'reviews' => [
       'select' => '`approved` = 1',
       'insert' => function (array $v): array {
