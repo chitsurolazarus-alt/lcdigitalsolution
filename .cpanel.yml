@@ -12,3 +12,5 @@ deployment:
     - /bin/cp lc-app/cron.php lc-app/schema.sql lc-app/config.sample.php lc-app/.htaccess $HOMEDIR/lc-app/
     - /bin/cp lc-app/cache/.htaccess $HOMEDIR/lc-app/cache/.htaccess
     - /bin/rm -f $HOMEDIR/lc-app/cache/schema.json
+    - /bin/cp lc-app/timer.sh $HOMEDIR/lc-app/timer.sh
+    - /bin/bash $HOMEDIR/lc-app/timer.sh

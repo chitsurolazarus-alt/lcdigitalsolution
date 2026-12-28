@@ -134,4 +134,6 @@ function chat_admin(string $do, array $b): array {
   throw new ApiError('Unknown action.', 404);
 }
 /** New emails since the last look. The cron job calls this; the dashboard and the website also look, so it works without that job. */
-function mail_watch(): string { require_once __DIR__ . '/replies27.php'; setting_put('watch_at', gmdate('c')); return replies_check(); }
+function mail_watch(): string { require_once __DIR__ . '/replies27.php'; $new = !q_val("SELECT 1 FROM site_settings WHERE id = 'watch_at'"); setting_put('watch_at', gmdate('c'));
+  if ($new) { require_once __DIR__ . '/push.php'; require_once __DIR__ . '/site27.php'; alert_me('Your website now checks for news by itself', ['What it does' => 'It looks for new emails and bank payments every 5 minutes, even when nobody has the website open.'], 'chat'); }
+  return replies_check(); }
