@@ -10,6 +10,7 @@ cPanel → **Git™ Version Control** → this repo → **Pull or Deploy** → *
 
 ## Scheduled jobs (cPanel → Cron Jobs)
 - Daily 07:00: `/usr/local/bin/php /home/lcdigita/lc-app/cron.php daily` — emails due monthly invoices, Paystack retries, billing alerts
+- Every 5 minutes: `/usr/local/bin/php /home/lcdigita/lc-app/cron.php watch >/dev/null 2>&1` — new emails and bank payments, phone notifications
 - Mondays 06:00: `/usr/local/bin/php /home/lcdigita/lc-app/cron.php weekly` — site health checks, data retention
 
 ## Secrets

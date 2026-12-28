@@ -125,12 +125,13 @@ function chat_admin(string $do, array $b): array {
     case 'chat-reply': return chat_reply($b);
     case 'chat-bot': $t = chat_one($b); q('UPDATE chat_threads SET human = ? WHERE id = ?', [empty($b['on']) ? 1 : 0, $t['id']]); return ['human' => empty($b['on'])];
     case 'chat-delete': $t = chat_one($b); foreach (['chat_messages WHERE thread_id', 'push_subs WHERE thread_id', 'chat_threads WHERE id'] as $w) q("DELETE FROM $w = ?", [$t['id']]); return ['ok' => true];
-    case 'push-key': return ['key' => push_key()['public'], 'devices' => (int)q_val('SELECT COUNT(*) FROM push_subs WHERE thread_id IS NULL')];
+    case 'push-key': return ['key' => push_key()['public'], 'devices' => (int)q_val('SELECT COUNT(*) FROM push_subs WHERE thread_id IS NULL'), 'timer' => q_val("SELECT value FROM site_settings WHERE id = 'watch_at'")];
     case 'push-on': push_save((array)($b['sub'] ?? []), null, (string)($b['label'] ?? '')); return ['ok' => true];
     case 'push-off': q('DELETE FROM push_subs WHERE endpoint_hash = ? AND thread_id IS NULL', [hash('sha256', (string)($b['endpoint'] ?? ''))]); return ['ok' => true];
-    case 'push-test': return ['sent' => push_send(q_all('SELECT * FROM push_subs WHERE thread_id IS NULL'), ['title' => 'Notifications work', 'body' => 'This is how a new message will sound.', 'url' => '/dashboard.html#chat', 'tag' => 'test', 'admin' => true])];
+    case 'push-test': if (!empty($b['later'])) { after_reply(function () { @set_time_limit(60); sleep(20); push_send(q_all('SELECT * FROM push_subs WHERE thread_id IS NULL'), ['title' => 'It works while the app is closed', 'body' => 'This is how you hear about new clients.', 'url' => '/dashboard.html#overview', 'tag' => 'test-later', 'admin' => true]); }); return ['ok' => true]; }
+      return ['sent' => push_send(q_all('SELECT * FROM push_subs WHERE thread_id IS NULL'), ['title' => 'Notifications work', 'body' => 'This is how a new message will sound.', 'url' => '/dashboard.html#chat', 'tag' => 'test', 'admin' => true])];
   }
   throw new ApiError('Unknown action.', 404);
 }
 /** New emails since the last look. The cron job calls this; the dashboard and the website also look, so it works without that job. */
-function mail_watch(): string { require_once __DIR__ . '/replies27.php'; return replies_check(); }
+function mail_watch(): string { require_once __DIR__ . '/replies27.php'; setting_put('watch_at', gmdate('c')); return replies_check(); }
