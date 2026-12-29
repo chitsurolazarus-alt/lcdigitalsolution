@@ -89,17 +89,27 @@ function inbox_read(array $b): array {
   return ['uid' => $uid, 'from' => mime_addr($h['from'] ?? ''), 'reply_to' => $f['email'], 'to' => mime_h($h['to'] ?? ''), 'subject' => mime_h($h['subject'] ?? ''), 'date' => $h['date'] ?? '', 'message_id' => $h['message-id'] ?? '',
     'text' => trim($o['text']) !== '' ? trim($o['text']) : html_to_text($o['html']), 'files' => array_map(fn($x) => ['name' => $x['name'], 'size' => $x['size']], $o['files'])];
 }
+/** Invoices whose link is in your words (not in the quoted part of a reply): their PDFs go along with the email. */
+function inbox_invoices(string $txt): array {
+  $own = implode("\n", array_filter(explode("\n", $txt), fn($l) => !str_starts_with(ltrim($l), '>')));
+  preg_match_all('/invoice(?:\.html)?\?token=([A-Za-z0-9_-]{8,80})/', $own, $m); $out = [];
+  foreach (array_slice(array_unique($m[1]), 0, 5) as $t) if ($r = q_one("SELECT * FROM invoices WHERE token = ? AND status NOT IN ('draft','cancelled')", [$t])) $out[] = decode_row('invoices', $r);
+  return $out;
+}
 function inbox_send(array $b): array {
   if (rate_limited('dash-mail', 60, 3600)) throw new ApiError('60 emails in one hour is the limit. Please wait a bit.', 429);
   $to = array_values(array_filter(array_map('trim', preg_split('/[,;]/', (string)($b['to'] ?? ''))))); $sub = trim((string)($b['subject'] ?? '')); $txt = trim((string)($b['body'] ?? ''));
   if (!$to || count($to) > 10) throw new ApiError('Type 1 to 10 email addresses.'); foreach ($to as $a) if (!filter_var($a, FILTER_VALIDATE_EMAIL)) throw new ApiError("$a is not an email address.");
   if ($sub === '' || $txt === '') throw new ApiError('Type a subject and a message.');
-  $s = settings(); $files = []; $size = 0;
+  $s = settings(); $files = []; $size = 0; $invs = inbox_invoices($txt);
+  if ($invs) { require_once __DIR__ . '/invoicing.php'; foreach ($invs as $i) { $d = render_invoice_pdf($i, $s); $size += strlen($d); $files[] = ['name' => invoice_filename($i), 'data' => $d, 'type' => 'application/pdf']; } }
   foreach (array_slice((array)($b['files'] ?? []), 0, 8) as $f) { $d = base64_decode((string)($f['data'] ?? ''), true); if ($d === false || $d === '') continue; $size += strlen($d); $files[] = ['name' => preg_replace('#[/\\\\\r\n]#', '_', mb_substr((string)$f['name'], 0, 150)), 'data' => $d, 'type' => preg_match('#^[\w.+-]+/[\w.+-]+$#', (string)($f['type'] ?? '')) ? $f['type'] : 'application/octet-stream']; }
   if ($size > 15 * 1048576) throw new ApiError('The files are too big to email (15 MB at most).', 413);
   $sig = '<table cellpadding="0" cellspacing="0" style="margin-top:26px;border-top:2px solid #0066FF;padding-top:12px;font:14px/1.5 Arial,sans-serif;color:#525C70"><tr><td><b style="color:#0C1224">' . h($s['signer_name'] ?? 'Lazarus Chitsuro') . '</b><br>L.C Digital Solution<br>' . h($s['company_phone'] ?? '076 095 0954') . '<br><a href="https://www.lcdigitalsolution.co.za" style="color:#0059E0">www.lcdigitalsolution.co.za</a></td></tr></table>';
   $id = preg_match('/^<[^<>\s]+>$/', (string)($b['in_reply_to'] ?? '')) ? $b['in_reply_to'] : '';
   $r = send_mail($to, $sub, '<div style="font:15px/1.6 Arial,sans-serif;color:#0C1224">' . nl2br(h($txt)) . '</div>' . $sig, ['kind' => 'manual', 'attachments' => $files, 'want_mime' => true, 'log_body' => $txt, 'headers' => ['In-Reply-To' => $id, 'References' => $id]]);
+  if ($r['sent']) foreach ($invs as $i) if (in_array(strtolower((string)$i['client_email']), array_map('strtolower', $to), true)) q('UPDATE invoices SET emailed_at = ?, email_count = email_count + 1, last_email_error = NULL WHERE id = ?', [now_db(), $i['id']]);
+  $r['pdfs'] = count($invs);
   if ($r['sent']) try { $m = new Imap(); $box = $m->sentBox(); $mime = $r['mime']; $m->cmd('APPEND "' . addcslashes($box, '"\\') . '" (\\Seen) {' . strlen($mime) . '}', $mime); $m->close(); } catch (Throwable $e) { log_error($e); }   // a copy in your normal Sent folder
   unset($r['mime']); return $r;
 }
