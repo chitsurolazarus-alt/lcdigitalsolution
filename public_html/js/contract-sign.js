@@ -100,7 +100,7 @@ function renderSignForm() {
   const area = document.getElementById("signArea");
   area.innerHTML = `
     <h4 style="margin:4px 0 12px;font-size:1rem">Sign this agreement</h4>
-    ${rec ? `<div class="notice-box"><strong>Notice period: ${Number(d.notice_days) || 30} days.</strong> Either party may cancel by giving ${Number(d.notice_days) || 30} days' (one month's) written notice. Charges continue during the notice period.${d.payment_method === "paystack" ? ` By signing, you authorise L.C Digital Solution to charge your card ${zar(d.recurring_amount)} every ${esc((INTERVAL_WORD[d.billing_interval] || "month").split(" ")[0])} via Paystack until cancelled in writing.` : ""}</div>` : ""}
+    ${rec ? `<div class="notice-box"><strong>Notice period: ${Number(d.notice_days) || 30} days.</strong> Either party may cancel by giving ${Number(d.notice_days) || 30} days' (one month's) written notice. Charges continue during the notice period.${d.payment_method === "paystack" ? ` By signing, you authorise L.C Digital Solution to charge your card${d.card_from ? "," : ""} ${d.card_from ? `from ${esc(longDate(d.card_from))}, ` : ""}${zar(d.recurring_amount)} every ${esc((INTERVAL_WORD[d.billing_interval] || "month").split(" ")[0])} via Paystack until cancelled in writing.` : ""}</div>` : ""}
     <p class="form-note" style="margin:0 0 10px">Please check your details below are correct, and fill in anything that is missing. All fields marked * are required.</p>
     <div class="form-row">
       <div class="form-field"><label for="signName">Full name *</label><input type="text" id="signName" value="${esc(d.client_name)}" autocomplete="name"></div>
