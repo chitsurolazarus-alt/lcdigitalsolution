@@ -86,9 +86,10 @@ function get_contract_public(string $token): ?array {
   $keys = ['contract_number', 'status', 'service_type', 'client_name', 'service_description', 'scope', 'deliverables', 'timeline', 'revisions', 'start_date',
     'total_amount', 'deposit_amount', 'deposit_percent', 'contract_body', 'clauses', 'payment_schedule', 'payment_method', 'billing_type', 'billing_interval',
     'recurring_amount', 'notice_days', 'paystack_plan_code', 'created_at', 'signed_name', 'signed_phone', 'signed_email', 'signed_at', 'signed_signature_data',
-    'signature_type', 'signed_ip', 'signed_user_agent', 'doc_hash', 'provider_signed_at', 'provider_name', 'provider_title'];
+    'signature_type', 'signed_ip', 'signed_user_agent', 'doc_hash', 'provider_signed_at', 'provider_name', 'provider_title', 'card_from'];
   $out = [];
   foreach ($keys as $k) $out[$k] = $c[$k] ?? null;
+  $out['split'] = !empty($c['split']) && is_string($c['split']) ? json_decode($c['split'], true) : null; $out['card_later'] = !empty($c['card_from']) && substr((string)$c['card_from'], 0, 10) > sa_today();   // the first month is paid by EFT
   $out['client_email'] = $pick($c['client_email'], 'email');
   $out['client_phone'] = $pick($c['client_phone'], 'phone');
   $out['client_company'] = $pick($c['client_company'], 'company');
@@ -100,7 +101,7 @@ function get_contract_public(string $token): ?array {
     'company_email' => $b['company_email'] ?? null, 'website' => $b['website'] ?? null, 'logo_url' => $b['logo_url'] ?? null,
     'signer_name' => $b['signer_name'] ?? null, 'signer_title' => $b['signer_title'] ?? null, 'signer_place' => $b['signer_place'] ?? null,
     'provider_signature' => $b['provider_signature'] ?? null, 'vat_enabled' => $b['vat_enabled'] ?? false,
-    'bank' => $c['payment_method'] === 'eft' && $b ? bank_block($b) : null,
+    'bank' => ($c['payment_method'] === 'eft' || $out['card_later']) && $b ? bank_block($b) : null,
   ];
   return $out;
 }

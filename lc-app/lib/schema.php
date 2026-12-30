@@ -22,6 +22,7 @@ function schema_map(bool $refresh = false): array {
   if ($m && isset($m['portfolios']['batch']) && !isset($m['portfolios']['hidden']) && !db()->inTransaction()) { require_once __DIR__ . '/work27.php'; upgrade_work3(); $m = schema_map_raw(true); }
   if ($m && isset($m['bank_tx']) && !isset($m['partners']) && !db()->inTransaction()) { require_once __DIR__ . '/partner27.php'; upgrade_partner(); $m = schema_map_raw(true); }
   if ($m && isset($m['partner_clients']) && !isset($m['partner_clients']['pay_by']) && !db()->inTransaction()) { require_once __DIR__ . '/partner27.php'; upgrade_partner2(); $m = schema_map_raw(true); }
+  if ($m && isset($m['partner_clients']) && !isset($m['partner_clients']['split_on']) && !db()->inTransaction()) { require_once __DIR__ . '/partner27.php'; upgrade_partner3(); $m = schema_map_raw(true); }
   if ($m && isset($m['partner_clients']) && !isset($m['partner_reports']) && !db()->inTransaction()) { require_once __DIR__ . '/report27.php'; upgrade_reports(); $m = schema_map_raw(true); }
   return $m;
 }

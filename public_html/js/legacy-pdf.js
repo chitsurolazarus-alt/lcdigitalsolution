@@ -374,7 +374,7 @@ async function generateContractPDF(c, s) {
   const rows = [
     ["Service", c.service_description || typeLabel, "Fee", billing],
     ["Deposit", Number(c.deposit_amount) > 0 ? `${formatMoney(c.deposit_amount)}${c.deposit_percent ? ` (${Number(c.deposit_percent)}%)` : ""}` : "None", "Start date", c.start_date ? longDate(c.start_date) : (signed ? "On signing" : "To be agreed")],
-    ["Payment method", c.payment_method === "paystack" ? "Online by card (Paystack)" : "EFT (bank transfer)", recurring ? "Notice period" : "Revisions", recurring ? `${Number(c.notice_days) || 30} days` : String(c.revisions ?? 2)],
+    ["Payment method", c.payment_method === "paystack" ? (c.card_from ? `First month by EFT in two parts, then online by card (Paystack) from ${longDate(String(c.card_from).slice(0, 10))}` : "Online by card (Paystack)") : "EFT (bank transfer)", recurring ? "Notice period" : "Revisions", recurring ? `${Number(c.notice_days) || 30} days` : String(c.revisions ?? 2)],
   ];
   doc.autoTable({
     startY: y, body: rows, theme: "grid",

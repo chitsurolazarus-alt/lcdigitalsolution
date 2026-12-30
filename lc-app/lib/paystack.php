@@ -53,6 +53,7 @@ function fn_paystack_init(array $b): array {
     if (!$c) throw new ApiError('Contract not found or not signed yet.', 404);
     if ($c['payment_method'] !== 'paystack') throw new ApiError('This contract is payable by EFT.', 400);
     if (!$c['client_email']) throw new ApiError('No client email on this contract.', 400);
+    if (!empty($c['card_from']) && substr((string)$c['card_from'], 0, 10) > sa_today()) throw new ApiError('The card payments start on ' . (new DateTimeImmutable(substr((string)$c['card_from'], 0, 10)))->format('j F Y') . '. The first month is paid by EFT.', 409);
     if ($c['billing_type'] === 'recurring') {
       if (!$c['paystack_plan_code']) throw new ApiError("Subscription plan isn't ready yet. Please contact your provider.", 409);
       if (in_array($c['subscription_status'], ['active', 'non-renewing'], true)) throw new ApiError('This subscription is already active.', 409);

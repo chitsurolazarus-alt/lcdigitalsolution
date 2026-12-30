@@ -75,6 +75,7 @@ function summaryHTML(d) {
     : `<div><div class="lbl">Total value</div><div class="val">${zar(d.total_amount)}</div></div>`);
   cells.push(`<div><div class="lbl">Deposit</div><div class="val">${Number(d.deposit_amount) > 0 ? zar(d.deposit_amount) : "None required"}</div></div>`);
   cells.push(`<div><div class="lbl">${rec ? "Start date" : "Payment"}</div><div class="val" style="font-size:.9rem">${rec ? esc(d.start_date ? longDate(d.start_date) : "On signing") : (d.payment_method === "paystack" ? "Online (Paystack)" : "EFT")}</div></div>`);
+  if (d.split) cells.push(`<div><div class="lbl">First month only</div><div class="val" style="font-size:.9rem">${zar(d.split.a)} by ${esc(longDate(d.split.a_by))}, then ${zar(d.split.b)} by ${esc(longDate(d.split.b_by))}</div></div>`);
   return `<div class="cs-meta">${cells.join("")}</div>`;
 }
 
@@ -253,12 +254,14 @@ function renderSigned() {
   const d = DATA, pay = payableNow(d);
   const justNow = d.signed_at && (Date.now() - new Date(d.signed_at).getTime()) < 10 * 60 * 1000;
   let payHTML = "";
-  if (d.payment_method === "paystack" && pay.amount > 0) {
+  const parts = d.split ? `<div class="pay-panel" style="margin-bottom:22px"><h4>Your first month</h4><div class="pay-row"><span>By ${esc(longDate(d.split.a_by))}</span><strong style="white-space:nowrap">${zar(d.split.a)}</strong></div><div class="pay-row"><span>By ${esc(longDate(d.split.b_by))}</span><strong style="white-space:nowrap">${zar(d.split.b)}</strong></div><div class="pay-row"><span>From ${esc(longDate(d.split.from))}, every month</span><strong style="white-space:nowrap">${zar(d.recurring_amount)}</strong></div>${d.card_later ? `<p class="form-note">Pay the first month by EFT. From ${esc(longDate(d.card_from))} you pay by card, and the button for that will be on this page.</p>` : ""}</div>` : "";
+  if (d.card_later) payHTML = parts + bankPanel(d.business?.bank);
+  else if (d.payment_method === "paystack" && pay.amount > 0) {
     payHTML = `<div class="pay-panel"><h4>${d.billing_type === "recurring" ? "Start your subscription" : "Pay online"}</h4>
       <button class="btn btn-primary btn-block" id="paystackBtn"><i class="fas fa-lock"></i> ${esc(pay.label)}</button>
       ${pay.sub ? `<p class="form-note" style="text-align:center">${esc(pay.sub)}</p>` : ""}<p class="form-error" id="payError" role="alert"></p></div>`;
   } else if (d.payment_method === "eft") {
-    payHTML = bankPanel(d.business?.bank);
+    payHTML = parts + bankPanel(d.business?.bank);
   }
   document.getElementById("app").innerHTML = `
     <div class="cs-card cs-success">
