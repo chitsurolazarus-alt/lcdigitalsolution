@@ -6,7 +6,7 @@ require_once APP_DIR . '/lib/partner27.php';
 api(function () {
   schema_map();
   if ($_SERVER['REQUEST_METHOD'] !== 'POST') throw new ApiError('Method not allowed.', 405);
-  require_same_site(); $b = body_json(60_000);
+  require_same_site(); $b = body_json(($_GET['do'] ?? '') === 'set' && !empty($_COOKIE['lc_partner']) ? 2_000_000 : 60_000);   // a report can carry screenshots
   switch ((string)($_GET['do'] ?? '')) {
     case 'code': return pt_code($b);
     case 'password': return pt_password($b);

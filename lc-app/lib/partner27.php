@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/share27.php';
 require_once __DIR__ . '/books29.php';
 require_once __DIR__ . '/billing.php';
+require_once __DIR__ . '/report27.php';
 
 const PT_DAYS = 14;
 function upgrade_partner(): void {
@@ -134,9 +135,10 @@ function pt_view(array $p, bool $boss): array {
       'months' => array_values(array_reverse($mo)), 'late' => round(array_sum(array_column($late, 'owed')), 2), 'next' => pt_open_month($c, $pays, $t), 'total' => round(array_sum(array_map(fn($y) => (float)$y['amount'], $pays)), 2), 'contract_id' => $boss ? $c['contract_id'] : null,
       'contract' => $k ? ['number' => $k['contract_number'], 'link' => $site . '/contract-sign.html?token=' . $k['token'], 'signed' => $k['signed_at'] ? iso_from_db($k['signed_at']) : null, 'by' => $k['signed_name'], 'status' => $k['status']] : null,
       'pays' => array_map(fn($y) => ['id' => $y['id'], 'month' => $y['month'], 'amount' => (float)$y['amount'], 'cut' => (float)$y['cut'], 'day' => substr($y['paid_on'], 0, 10), 'by' => $y['by_who'], 'seen' => (bool)$y['seen'], 'sent' => $y['cut_sent'], 'got' => $y['cut_got']], array_reverse($pays)),
+      'reports' => rp_list($c['id']),
       'invoices' => array_map(fn($i) => ['id' => $i['id'], 'number' => $i['invoice_number'], 'month' => $i['month'], 'total' => (float)$i['total'], 'due' => $i['due_date'], 'status' => $i['status'], 'emailed' => (bool)$i['emailed_at'], 'link' => $site . '/invoice.html?token=' . $i['token']], q_all("SELECT i.*, n.month FROM partner_invoices n JOIN invoices i ON i.id = n.invoice_id WHERE n.client_id = ? AND i.status <> 'cancelled' ORDER BY i.created_at DESC LIMIT 24", [$c['id']]))];
   }
-  $o = ['name' => $p['name'], 'business' => $p['business'], 'part' => (float)$p['part'], 'today' => $t, 'month' => $m, 'stats' => array_map(fn($x) => is_float($x) ? round($x, 2) : $x, $s), 'bars' => array_map(fn($k, $v) => [$k, round($v, 2)], array_keys($bars), $bars), 'packages' => pt_packs($p), 'has_contract' => (bool)$p['template'], 'clients' => $cl];
+  $o = ['name' => $p['name'], 'business' => $p['business'], 'part' => (float)$p['part'], 'today' => $t, 'month' => $m, 'stats' => array_map(fn($x) => is_float($x) ? round($x, 2) : $x, $s), 'bars' => array_map(fn($k, $v) => [$k, round($v, 2)], array_keys($bars), $bars), 'packages' => pt_packs($p), 'has_contract' => (bool)$p['template'], 'apps' => rp_apps(), 'clients' => $cl];
   return $boss ? $o + ['email' => $p['email'], 'ready' => $p['password_hash'] !== null, 'last' => $p['last_login_at'] ? iso_from_db($p['last_login_at']) : null, 'link' => pt_link(), 'template' => $p['template']] : $o;
 }
 
@@ -248,6 +250,7 @@ function pt_do(array $b): array {
     case 'notgot': q('UPDATE partner_pays SET cut_got = NULL, updated_at = ? WHERE id = ? AND gone = 0', [now_db(), (string)($b['pay'] ?? '')]); $say = 'Changed.'; break;
     case 'invoice': $say = pt_invoice($p, $b, 'partner'); break;
     case 'mail': $say = pt_send_invoice((string)($b['invoice'] ?? ''), 'partner'); break;
+    case 'report': case 'report-mail': case 'report-delete': $say = rp_do($b); if ($b['do'] === 'report-mail') { $c = pt_client(rp_get((string)$b['report'])['client_id']); after_reply(fn() => alert_me("$me sent a report", ['Client' => $c['name']], 'partner')); } break;
     default: throw new ApiError('Unknown action.', 404);
   }
   return pt_view($p, false) + ['say' => $say];
@@ -278,7 +281,7 @@ function pt_boss_set(array $b): array {
       q('UPDATE partners SET template = ?, updated_at = ? WHERE id = ?', [$s['id'], now_db(), $p['id']]); $say = 'Saved. New clients get the same contract as ' . $s['client_name'] . ', with their own details.'; break;
     case 'client': $say = pt_save_client($p, $b, true); break;
     case 'stop': $c = pt_client((string)($b['id'] ?? '')); $on = $c['status'] !== 'active'; q('UPDATE partner_clients SET status = ?, stopped_on = ?, updated_at = ? WHERE id = ?', [$on ? 'active' : 'stopped', $on ? null : sa_today(), now_db(), $c['id']]); $say = $on ? $c['name'] . ' is active again.' : $c['name'] . ' is stopped.'; break;
-    case 'delete': $c = pt_client((string)($b['id'] ?? '')); if (pt_pays($c['id']) || q_val('SELECT 1 FROM partner_invoices WHERE client_id = ?', [$c['id']])) throw new ApiError('This client has payments or invoices. Stop the client instead.'); if ($c['contract_id']) q("DELETE FROM contracts WHERE id = ? AND source = 'partner' AND status <> 'signed'", [$c['contract_id']]); q('DELETE FROM partner_clients WHERE id = ?', [$c['id']]); $say = $c['name'] . ' is deleted.'; break;
+    case 'delete': $c = pt_client((string)($b['id'] ?? '')); if (pt_pays($c['id']) || q_val('SELECT 1 FROM partner_invoices WHERE client_id = ?', [$c['id']])) throw new ApiError('This client has payments or invoices. Stop the client instead.'); if ($c['contract_id']) q("DELETE FROM contracts WHERE id = ? AND source = 'partner' AND status <> 'signed'", [$c['contract_id']]); foreach (rp_list($c['id']) as $r) rp_delete($r['id']); q('DELETE FROM partner_clients WHERE id = ?', [$c['id']]); $say = $c['name'] . ' is deleted.'; break;
     case 'paid': $c = pt_client((string)($b['id'] ?? '')); $y = pt_add_pay($p, $c, pt_money((string)($b['amount'] ?? ''), 'the amount'), pt_pay_day($b), 'owner'); pt_settle($y['id']); $say = 'Saved. ' . rand2($y['cut']) . ' is for ' . $p['business'] . '.'; break;
     case 'seen': $y = q_one('SELECT * FROM partner_pays WHERE id = ? AND gone = 0', [(string)($b['pay'] ?? '')]); if (!$y) throw new ApiError('That payment is not there any more.', 404); q('UPDATE partner_pays SET seen = 1, updated_at = ? WHERE id = ?', [now_db(), $y['id']]); pt_settle($y['id']); $say = 'Confirmed. ' . rand2($y['cut']) . ' is for ' . $p['business'] . '.'; break;
     case 'unpaid': $y = q_one('SELECT * FROM partner_pays WHERE id = ? AND gone = 0', [(string)($b['pay'] ?? '')]); if (!$y) throw new ApiError('That payment is not there any more.', 404); if ($y['invoice_id'] && q_val("SELECT 1 FROM invoices WHERE id = ? AND status = 'paid'", [$y['invoice_id']])) throw new ApiError('This payment is on an invoice. Change it on your Invoices page first.'); q('UPDATE partner_pays SET gone = 1, updated_at = ? WHERE id = ?', [now_db(), $y['id']]); $say = 'Taken away.'; break;   // the row stays, so the bank payment does not come back by itself
@@ -286,6 +289,7 @@ function pt_boss_set(array $b): array {
     case 'notsent': q('UPDATE partner_pays SET cut_sent = NULL, cut_got = NULL, cut_tx = NULL, updated_at = ? WHERE id = ? AND gone = 0', [now_db(), (string)($b['pay'] ?? '')]); $say = 'Changed.'; break;
     case 'invoice': $say = pt_invoice($p, $b, 'owner'); break;
     case 'mail': $say = pt_send_invoice((string)($b['invoice'] ?? ''), 'owner'); break;
+    case 'report': case 'report-mail': case 'report-delete': $say = rp_do($b); break;
     default: throw new ApiError('Unknown action.', 404);
   }
   return pt_boss() + ['say' => $say];
