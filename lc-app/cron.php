@@ -1,7 +1,7 @@
 <?php
 // Scheduled jobs (replaces Supabase pg_cron). Set up in cPanel → Cron Jobs:
 //   daily  (07:00 SAST):  /usr/local/bin/php /home/<user>/lc-app/cron.php daily
-//   watch  (every 5 min):  /usr/local/bin/php /home/<user>/lc-app/cron.php watch     (phone notification for new emails)
+//   watch  (every 5 min):  /usr/local/bin/php /home/<user>/lc-app/cron.php watch     (phone notifications for new emails and plan reminders)
 //   weekly (Mon 06:00):   /usr/local/bin/php /home/<user>/lc-app/cron.php weekly
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
@@ -22,6 +22,7 @@ $step = function (string $name, callable $fn) use (&$notes, &$failed) {
 };
 
 if ($job === 'watch') $step('new emails', function () { schema_map(); require_once __DIR__ . '/lib/chat.php'; return mail_watch(); });
+if ($job === 'watch') $step('plan reminders', function () { schema_map(); require_once __DIR__ . '/lib/plan27.php'; return plan_nudge(); });
 
 if ($job === 'daily') {
   $step('tax dates', function () { schema_map(); require_once __DIR__ . '/lib/tax27.php'; return tax_nudge(); });

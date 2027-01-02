@@ -54,7 +54,7 @@
   let HEAD = ""; async function more(force) { const id = CUR; try { const r = await fn("chat-open", { id, after: last }); if (id !== CUR) return; const n = r.messages.filter((m) => !seen.has(m.id)); if (n.some((m) => m.who === "visitor") && $("#chatLog").children.length) ring(); n.forEach(bub); if (n.length) $("#chatLog").scrollTop = 1e9; const k = JSON.stringify([r.name, r.contact, r.here, r.human]); if (force || k !== HEAD) { HEAD = k; head(r); } } catch (e) { toast(e.message); shut(); } }
   async function openChat(id) { goTab("chat"); CUR = id; last = 0; seen = new Set(); HEAD = ""; $("#chatOne").hidden = false; $("#chatWrap").classList.add("one"); $("#chatLog").replaceChildren(); $("#chatHow").textContent = ""; await more(true); if (matchMedia("(pointer: fine)").matches) $("#chatText").focus(); tick(); }
   window.openChat = openChat;
-  const go = (h) => { h = String(h || ""); if (h.startsWith("chat-")) openChat(h.slice(5)); else if (h && $(`[data-tab-target="${CSS.escape(h)}"]`)) goTab(h); };
+  const go = (h) => { h = String(h || ""); if (h.startsWith("chat-")) openChat(h.slice(5)); else if (h.startsWith("plan-")) { goTab("plan"); window.lcPlanOpen?.(h.slice(5)); } else if (h && $(`[data-tab-target="${CSS.escape(h)}"]`)) goTab(h); };
 
   document.addEventListener("DOMContentLoaded", async () => {
     if (typeof requireAuth === "function" && !(await requireAuth())) return;

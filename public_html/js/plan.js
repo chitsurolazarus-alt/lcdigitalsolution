@@ -87,6 +87,7 @@
     const strip = el("div", "mo27"); strip.setAttribute("role", "group"); strip.setAttribute("aria-label", "Months"); MONTHS.forEach((x) => { const q = goals(x.id), k = done(q), b = el("button", "", `<b>${name(x.id, "short")}</b><span>${q.length && k === q.length ? "Done" : `${k} of ${q.length}`}</span>`); b.type = "button"; b.setAttribute("aria-pressed", x === m); b.setAttribute("aria-label", `${name(x.id)}, ${k} of ${q.length} jobs done`); b.onclick = () => { M = x.id; DAY = t.slice(0, 7) === M ? t : ""; draw(); $(".mo27 [aria-pressed=true]")?.focus({ preventScroll: true }); }; strip.append(b); });
     const wait = t < YEAR ? lc27.daysTo(YEAR + "-01-01") : 0;
     P.append(top, el("p", "say27", `<b>${done(all)} of ${all.length}</b> jobs done this year.${wait ? ` Your plan starts in ${many(wait, "day")}.` : ""}`), strip);
+    const rm = el("div", "rm28"); P.append(rm); reminders(rm);
     const L = el("div"), R = el("div"), cols = el("div", "cols27 pl27"); cols.append(L, R); P.append(cols);
     L.append(el("div", "fo27", `<span>${n}</span><h3>${X(m.focus)}</h3>${bar(done(g), g.length, `${done(g)} of ${g.length} ${n} jobs done`)}<p>${done(g)} of ${many(g.length, n + " job")} done</p>`), calendar());
     L.append(el("p", "key27", '<i class="k1"></i>Job <i class="k2"></i>Done <i class="k3"></i>Late <i class="k4"></i>Weekly job'));
@@ -96,6 +97,27 @@
     R.append(el("div", "ab27", `<p><b>${n} is a win when:</b> ${X(m.done_when)}.</p><p><b>Ask Claude for:</b> ${X(m.helper)}.</p>`), targets(m));
     if (keep != null) strip.scrollLeft = keep; const a = $("[aria-pressed=true]", strip); if (a && strip.clientWidth && (a.offsetLeft < strip.scrollLeft + 8 || a.offsetLeft + a.offsetWidth > strip.scrollLeft + strip.clientWidth - 8)) strip.scrollLeft = a.offsetLeft - strip.clientWidth / 2 + a.offsetWidth / 2;
   }
+
+  /* ---- reminders on the phone ---- */
+  let REM = null;
+  async function reminders(box) {
+    const say = () => { if (!REM) return; const on = REM.on, no = !REM.devices; box.innerHTML = `<div><b>${!on ? "Reminders are off" : no ? "Turn on notifications to get reminders" : "Reminders at 08:00, 13:00 and 18:00"}</b><small>${!on ? "You get no messages about your plan." : no ? "Open Settings on your phone's L.C Admin app and turn on notifications." : "Your phone asks about each open job until you tap Done."}</small></div>`; const a = el("div", "acts"), btn = (t, f) => { const b = el("button", "btn btn-ghost btn-sm", t); b.type = "button"; b.onclick = async () => { b.disabled = true; try { await f(); } catch (e) { toast(e.message); } b.disabled = false; }; a.append(b); };
+      if (on && !no) btn("Send me one now", async () => { const r = await fnCall({ test: 1 }); toast(!r.open ? "You have no open jobs today." : r.sent ? "Sent. Look at your phone." : "Your phone did not accept it. Turn notifications off and on again."); });
+      if (!no || !on) btn(on ? "Turn off" : "Turn on", async () => { REM = await fnCall({ on: !on }); say(); }); box.append(a); };
+    say(); if (!REM) try { REM = await fnCall({}); say(); } catch (e) { box.remove(); }
+  }
+  const fnCall = async (b) => { const { data, error } = await supabase.functions.invoke("plan-remind", { body: b }); if (error) throw new Error(error.message); return data; };
+  /* a tapped reminder opens here: one job, or all the open ones */
+  async function ask(id) {
+    if (!ITEMS) { for (let i = 0; i < 60 && !ITEMS; i++) await new Promise((r) => setTimeout(r, 100)); if (!ITEMS) return; }
+    const t = T0(), L = id === "todo" ? ITEMS.filter((r) => !r.done && r.start_date <= t && (r.end_date >= t || r.kind === "goal")) : ITEMS.filter((r) => r.id === id);
+    if (!L.length) return toast(id === "todo" ? "Nothing is open. Well done!" : "That job is no longer on your plan."); $("dialog.sh27")?.close();
+    if (L.length > 1) { const g = el("div", "grp27"); g.append(...L.map((r) => job(r, true))); return lcSheet(`${L.length} jobs to do`, "Tick the ones you have done. The others come back as a reminder.", [], g); }
+    const r = L[0], f = el("div", "ask28", `${r.notes ? `<p>${X(r.notes)}</p>` : ""}<p class="inf${isLate(r) ? " bad" : ""}">${r.done ? "You marked this as done." : (isLate(r) ? "Late: " : "") + span(r)}</p>`), a = el("div", "acts"), b = (x, k, go) => { const c = el("button", "btn " + k, x); c.type = "button"; c.onclick = go; a.append(c); }; f.append(a); const d = lcSheet(r.title, "", [], f);
+    if (r.done) return b("Close", "btn-primary", () => d.close());
+    b("Done", "btn-primary", async () => { d.close(); await tick(r, true); if (r.done) toast("Done. No more reminders for this one."); }); b("Not yet, remind me again", "btn-ghost", () => d.close());
+  }
+  window.lcPlanOpen = ask;
 
   /* ---- this week, on the Today page ---- */
   function today() {
